@@ -1,19 +1,15 @@
 <p align="right"><a href="README.zh.md">中文</a> · <a href="README.ja.md">日本語</a></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/icon-dark.svg"><img src="assets/readme/icon-light.svg" width="96" height="96" alt="Pass Countdown icon"></picture></p>
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-  <img src="assets/readme/hero-light.svg" width="100%" alt="Pass Countdown: use every day of a multi-use pass and know when to start the next one. A pass with 52 uses of 7 days shows 44 left, 6 days 23 hours left on the current one, and the latest start for the next.">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.png">
+  <img src="assets/readme/hero-light.png" width="100%" alt="Pass Countdown: a ticket for a pass with 45 of 52 uses left, with the Pass Countdown panel printed on it.">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/pass-countdown"><b>Install from Obsidian</b></a> · <a href="https://rexxall.github.io/#pass-countdown">See how it works</a></p>
 
-<img src="assets/readme/demo.webp" width="100%" alt="Recording an activation in the Pass Countdown panel: the dialog shows when the new pass will end and how many will be left, then the count drops by one, a new 7-day ring starts and the latest start for the next pass moves a week later.">
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-dark.svg">
-  <img src="assets/readme/cards-light.svg" width="100%" alt="Count at a glance: uses, time left and pace. Never overlap: warned before you cut one short. Reminders outside Obsidian: .ics alerts before each ends.">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in Pass Countdown: 45 of 52 left and Record activation; the dialog shows the pass will end on Dec 6 with 44 left; after saving, the count is 44 and a new 7-day ring starts.">
 </picture>
 
 ## Start in three steps

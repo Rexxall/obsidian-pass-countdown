@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Settings end with two links, *Report a problem* and *Suggest a feature*. They open the GitHub issue form with the plugin version, Obsidian version and system filled in; nothing from your vault or settings is sent.
+
 ## 1.6.0
 
 - **Numbers in serif** (Settings → Look, on by default): the big countdown number on the panel, in note cards and in the Countdown view for Bases is set in Didot italic, Georgia italic where Didot is not installed. Everything else keeps its look; turn it off for the previous numbers.

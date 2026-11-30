@@ -1,4 +1,4 @@
-import { App, ItemView, MarkdownRenderChild, Modal, Notice, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, TFile, Vault, WorkspaceLeaf, getLanguage, normalizePath, setIcon } from 'obsidian';
+import { App, ItemView, MarkdownRenderChild, Modal, Notice, Platform, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, TFile, Vault, WorkspaceLeaf, apiVersion, getLanguage, normalizePath, setIcon } from 'obsidian';
 import {
 	DEFAULT_SETTINGS,
 	MS_DAY,
@@ -21,6 +21,7 @@ import {
 	isSample,
 	withoutSamples
 } from './core';
+import { feedbackUrl, platformName, type FeedbackKind } from './feedback';
 import { isZh, tr } from './i18n';
 import { registerBasesViewWhenReady } from './basesSupport';
 import { watchSettingGroups } from './settingGroups';
@@ -651,8 +652,23 @@ class PassCountdownSettingTab extends PluginSettingTab {
 					{ name: L.icsPath(), desc: L.icsPathDesc(), control: { type: 'text', key: 'icsPath', placeholder: DEFAULT_SETTINGS.icsPath } },
 					{ name: L.reportPath(), control: { type: 'text', key: 'reportPath', placeholder: DEFAULT_SETTINGS.reportPath } }
 				]
-			}
+			},
+			{ name: L.feedback(), aliases: ['feedback', 'bug', 'issue', '问题', '建议'], render: setting => this.renderFeedback(setting) }
 		];
+	}
+
+	/** The last row: report a problem or suggest a feature on GitHub, with only the three versions in the link. */
+	private renderFeedback(setting: Setting): void {
+		const row = setting.settingEl;
+		row.empty();
+		row.addClass('pc-feedback');
+		const env = { pluginVersion: this.plugin.manifest.version, obsidianVersion: apiVersion, os: platformName(Platform) };
+		const link = (label: string, kind: FeedbackKind) => {
+			const button = row.createEl('button', { text: label, cls: 'pc-feedback-link', attr: { type: 'button' } });
+			button.addEventListener('click', () => { window.open(feedbackUrl('Rexxall/obsidian-pass-countdown', kind, env)); });
+		};
+		link(L.reportProblem(), 'bug');
+		link(L.suggestFeature(), 'feature');
 	}
 
 	getControlValue(key: string): unknown {
@@ -703,6 +719,7 @@ class PassCountdownSettingTab extends PluginSettingTab {
 		new Setting(containerEl).setName(L.exports()).setHeading();
 		new Setting(containerEl).setName(L.icsPath()).setDesc(L.icsPathDesc()).addText(t => t.setValue(s.icsPath).onChange(v => set('icsPath', v)));
 		new Setting(containerEl).setName(L.reportPath()).addText(t => t.setValue(s.reportPath).onChange(v => set('reportPath', v)));
+		this.renderFeedback(new Setting(containerEl));
 		this.watchGroups();
 	}
 }
@@ -710,6 +727,9 @@ class PassCountdownSettingTab extends PluginSettingTab {
 /** Setting labels, read each time the tab is drawn so a language change shows on the next open. */
 const L = {
 	passName: () => tr('Pass name', '名称'),
+	feedback: () => tr('Feedback', '反馈'),
+	reportProblem: () => tr('Report a problem', '报告问题'),
+	suggestFeature: () => tr('Suggest a feature', '功能建议'),
 	totalUses: () => tr('Total uses', '总次数'),
 	passDays: () => tr('Days per pass', '每张有效天数'),
 	passDaysDesc: () => tr('New records only; existing ones keep their end time.', '只影响新记录，已有记录的到期时间不变。'),

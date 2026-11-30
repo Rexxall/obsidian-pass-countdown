@@ -9,7 +9,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg">
-  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in Pass Countdown: 45 of 52 left and Record activation; the dialog shows the pass will end on Dec 6 with 44 left; after saving, the count is 44 and a new 7-day ring starts.">
+  <img src="assets/readme/demo-light.svg" width="100%" alt="Three steps in Pass Countdown: 45 of 52 uses left; the record dialog shows when the pass will end and that 44 will be left; after saving, 44 left and a new 7-day ring.">
 </picture>
 
 ## Start in three steps

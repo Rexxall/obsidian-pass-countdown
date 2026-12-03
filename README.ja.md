@@ -28,6 +28,12 @@
 
 うまく動かないときは、[AI アシスタントに貼る確認用プロンプト](docs/troubleshooting.ja.md)をどうぞ。
 
+## AI エージェントから使う
+
+[`skills/pass-countdown/`](skills/pass-countdown/) に、エージェントから使えるコマンドとファイル形式をまとめています。
+このフォルダーを Claude Code の `~/.claude/skills/` または Codex の `~/.codex/skills/` にコピーしてください。
+Obsidian デスクトップ版の「設定 → 一般」でコマンドラインインターフェースを有効にしてください。
+
 ## その他
 
 <details>

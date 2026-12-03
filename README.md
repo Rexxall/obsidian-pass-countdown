@@ -24,6 +24,12 @@ No pass yet? Click **Load a sample** in the empty panel.
 
 Something not working? [Copy a fix-it prompt](docs/troubleshooting.md) for your AI assistant.
 
+## Use it from your AI agent
+
+[`skills/pass-countdown/`](skills/pass-countdown/) contains the commands and file formats your agent can use.
+Copy the folder into `~/.claude/skills/` for Claude Code or `~/.codex/skills/` for Codex.
+Enable **Settings → General → Command line interface** in Obsidian Desktop.
+
 ## Everything else
 
 <details>

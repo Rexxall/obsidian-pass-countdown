@@ -19,8 +19,11 @@ function whenOf(plugin: Plugin, entry: BasesEntry, prop: BasesPropertyId | null)
 function guessDateProperty(plugin: Plugin, view: BasesView): BasesPropertyId | null {
 	const entries = view.data.data.slice(0, 50);
 	if (!entries.length) return null;
-	for (const prop of view.config.getOrder()) {
-		if (prop.startsWith('file.')) continue;
+	// Visible columns first; a new base with no columns chosen falls back to every note property.
+	const order = view.config.getOrder();
+	const candidates = [...order, ...(view.allProperties ?? []).filter(prop => !order.includes(prop))];
+	for (const prop of candidates) {
+		if (prop.startsWith('file.') || prop.startsWith('formula.')) continue;
 		const dated = entries.filter(entry => whenOf(plugin, entry, prop)).length;
 		if (dated * 2 >= entries.length) return prop;
 	}

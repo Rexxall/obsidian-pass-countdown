@@ -343,7 +343,11 @@ class PassCountdownView extends ItemView {
 			const row = list.createDiv({ cls: `ap-row pc-row${isActive ? ' is-active' : ''}` });
 			row.createSpan({ cls: 'pc-row-index ap-num', text: `#${records.length - i}` });
 			const body = row.createDiv({ cls: 'ap-row-main' });
-			body.createDiv({ cls: 'ap-row-title ap-num', text: `${start ? formatShort(start) : '—'} → ${end ? formatShort(end) : '—'}` });
+			// Each end stays on one line; a narrow panel breaks only at the arrow.
+			const when = body.createDiv({ cls: 'ap-row-title ap-num pc-row-when' });
+			when.createSpan({ cls: 'pc-when', text: start ? formatShort(start) : '—' });
+			when.appendText(' → ');
+			when.createSpan({ cls: 'pc-when', text: end ? formatShort(end) : '—' });
 			const extra = [record.label, record.note].filter(Boolean).join(' · ');
 			if (extra) body.createDiv({ cls: 'ap-row-desc pc-row-note', text: extra });
 			if (isActive) row.createSpan({ cls: 'ap-pill is-good', text: tr('Active', '使用中') });

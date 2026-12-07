@@ -506,6 +506,95 @@
 .ap .ap-disclosure-body { display: none; }
 .ap .ap-disclosure.is-open > .ap-disclosure-body { display: block; }
 
+/* ==========================================================================
+   Pass Countdown — on the glass kit. Content is solid; only the header bar,
+   dialogs and the floating notices are glass.
+   ========================================================================== */
+
+.pass-countdown.ap { padding: var(--ap-s4) var(--ap-s4) var(--ap-s5); }
+/* The panel itself scrolls, so the sticky bar must cover its top padding too */
+.pass-countdown.ap-view > .ap-head.ap-bar-glass { top: calc(-1 * var(--ap-s4)); }
+
+/* Count left: the one number this plugin exists for */
+.pass-countdown .pc-left { display: grid; gap: var(--ap-s1); }
+.pass-countdown .pc-count { display: flex; align-items: baseline; gap: 6px; }
+.pass-countdown .pc-big-value { font-size: 56px; line-height: 60px; }
+.pass-countdown .pc-of { font: var(--ap-title-3); font-weight: 500; color: var(--ap-label-2); }
+
+/* Current pass: inset card with a ring */
+.pass-countdown .pc-current { display: flex; align-items: center; justify-content: space-between; gap: var(--ap-s3); }
+.pass-countdown .pc-current-main { display: grid; gap: 2px; min-width: 0; }
+.pass-countdown .pc-current-time { font: var(--ap-body); color: var(--ap-label-2); }
+.pass-countdown .pc-duration { font: 600 17px/22px var(--ap-font-round); color: var(--ap-label); font-variant-numeric: tabular-nums; }
+.pass-countdown .pc-ring { width: 40px; height: 40px; flex: none; }
+.pass-countdown .pc-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.pass-countdown .pc-ring circle { fill: none; stroke-width: 4; }
+.pass-countdown .pc-ring-bg { stroke: var(--ap-fill-strong); }
+.pass-countdown .pc-ring-fg { stroke: var(--ap-accent); stroke-linecap: round; transition: stroke-dashoffset var(--ap-slow) var(--ap-ease); }
+
+.pass-countdown .pc-buttons button { padding-block: 10px; font-weight: 600; }
+
+/* History: a grouped list */
+.pass-countdown .pc-history { margin-block: var(--ap-s2) 0; }
+.pass-countdown .pc-row { gap: var(--ap-s2); padding-right: var(--ap-s2); }
+.pass-countdown .pc-row-index { min-width: 28px; font: var(--ap-subhead); color: var(--ap-label-3); }
+.pass-countdown .pc-row.is-active .pc-row-index { color: var(--ap-good); }
+.pass-countdown .pc-row-note { overflow-wrap: anywhere; }
+.pass-countdown .pc-row-edit,
+.pass-countdown .pc-row-delete { flex: none; color: var(--ap-label-3); }
+.pass-countdown .pc-row-delete.is-armed { color: var(--ap-bad); }
+
+/* Record dialog */
+.pass-countdown-modal .pc-preview { display: flex; justify-content: space-between; align-items: flex-end; margin: var(--ap-s2) 0 var(--ap-s3); }
+.pass-countdown-modal .pc-preview-right { text-align: right; }
+.pass-countdown-modal .pc-preview-value { font: 600 17px/22px var(--ap-font-round); font-variant-numeric: tabular-nums; }
+.pass-countdown-modal .pc-overlap { margin-bottom: var(--ap-s2); }
+
+/* Card embedded in a note (```pass-countdown```): the panel's count card */
+.pass-countdown.pc-embed { padding: 0; margin: var(--ap-s2) 0; }
+.pass-countdown.pc-embed .pc-embed-top { display: flex; align-items: center; justify-content: space-between; gap: var(--ap-s3); }
+.pass-countdown.pc-embed .pc-big-value { font-size: 44px; line-height: 48px; }
+.pass-countdown.pc-embed .pc-embed-lines { margin-top: var(--ap-s1); padding-top: var(--ap-s2); box-shadow: inset 0 0.5px 0 var(--ap-sep); font: var(--ap-callout); display: grid; gap: 3px; }
+.pass-countdown.pc-embed .pc-embed-lines:empty { display: none; }
+.pass-countdown.pc-embed .pc-embed-warn { color: var(--ap-warn); }
+
+.pass-countdown-status { font-variant-numeric: tabular-nums; }
+
+/* Sample record. */
+.pass-countdown .pc-load-sample { margin-top: 10px; }
+.pass-countdown .pc-sample-banner { display: flex; align-items: center; gap: 12px; padding: 10px var(--ap-s4); margin-bottom: 8px; border-radius: 10px; }
+
+/* Countdown view in Bases: a grid of cards, the days left as the big number */
+.pass-countdown.pc-bases { padding: var(--ap-s3) var(--ap-s4) var(--ap-s5); }
+.pass-countdown .pc-bases-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: var(--ap-s3); }
+.pass-countdown .pc-bases-card { display: grid; align-content: start; gap: 2px; padding: var(--ap-s3) var(--ap-s4) var(--ap-s4); border-radius: var(--ap-r-card); background: var(--ap-group); box-shadow: var(--ap-hair); color: var(--ap-label); text-decoration: none; transition: transform var(--ap-fast, 120ms) var(--ap-ease), box-shadow var(--ap-fast, 120ms) var(--ap-ease); }
+.pass-countdown .pc-bases-card:hover { box-shadow: var(--ap-shadow-1); }
+.pass-countdown .pc-bases-card:active { transform: scale(0.98); }
+.pass-countdown .pc-bases-card:focus-visible { outline: 2px solid var(--ap-accent); outline-offset: 2px; }
+.pass-countdown .pc-bases-title { font: var(--ap-headline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pass-countdown .pc-bases-left { display: flex; align-items: baseline; gap: 2px; margin-top: var(--ap-s1); }
+.pass-countdown .pc-bases-value { font: 600 34px/40px var(--ap-font-round); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pass-countdown .pc-bases-value.is-word { font-size: 26px; letter-spacing: 0; }
+.pass-countdown .pc-bases-card.is-accent .pc-bases-value { color: var(--ap-accent); }
+.pass-countdown .pc-bases-card.is-warn .pc-bases-value { color: color-mix(in srgb, var(--ap-warn) 78%, var(--ap-label)); }
+.pass-countdown .pc-bases-card.is-bad .pc-bases-value { color: var(--ap-bad); }
+.pass-countdown .pc-bases-card.is-past { background: transparent; }
+.pass-countdown .pc-bases-card.is-past .pc-bases-value { color: var(--ap-label-2); }
+.pass-countdown .pc-bases-date { font: var(--ap-subhead); color: var(--ap-label-2); }
+.pass-countdown .pc-bases-meter { margin-top: var(--ap-s2); }
+.pass-countdown .pc-bases-extra { display: flex; gap: 6px; font: var(--ap-subhead); color: var(--ap-label); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pass-countdown .pc-bases-extra-name { color: var(--ap-label-2); flex: none; }
+.pass-countdown .pc-bases-past { margin-block: var(--ap-s5) 0; }
+.pass-countdown .pc-bases-past .ap-section-title { padding-inline: 0; }
+.pass-countdown .pc-bases-note { margin-top: var(--ap-s4); font: var(--ap-subhead); color: var(--ap-label-2); }
+@media (prefers-reduced-motion: reduce) { .pass-countdown .pc-bases-card { transition: none; } .pass-countdown .pc-bases-card:active { transform: none; } }
+
+/* Serif numbers (setting, on by default): the one signature detail on the panel. The face comes from
+   styles/ap-signature.css; only the sizes are this plugin's own, a step up because Didot sets smaller. */
+.pass-countdown.ap-signed .pc-big-value { font-size: 60px; line-height: 60px; }
+.pass-countdown.pc-embed.ap-signed .pc-big-value { font-size: 48px; line-height: 48px; }
+.pass-countdown.ap-signed .pc-bases-value:not(.is-word) { font-size: 38px; line-height: 40px; }
+
 
 
 /* Feedback: the last row of the settings, two quiet links to the GitHub issue forms. */
@@ -534,6 +623,9 @@
 	outline: 2px solid var(--background-modifier-border-focus);
 	outline-offset: 2px;
 }
+
+/* History dates: each end on one line, so a narrow panel breaks only at the arrow. */
+.pass-countdown .pc-when { white-space: nowrap; }
 
 /* ==========================================================================
    Signature layer, shared by the plugins (same file in every repo).

@@ -32,6 +32,7 @@
 .pass-countdown .pc-row-index { min-width: 28px; font: var(--ap-subhead); color: var(--ap-label-3); }
 .pass-countdown .pc-row.is-active .pc-row-index { color: var(--ap-good); }
 .pass-countdown .pc-row-note { overflow-wrap: anywhere; }
+.pass-countdown .pc-row-pill { margin-inline-end: var(--ap-s2); }
 .pass-countdown .pc-row-edit,
 .pass-countdown .pc-row-delete { flex: none; color: var(--ap-label-3); }
 .pass-countdown .pc-row-delete.is-armed { color: var(--ap-bad); }

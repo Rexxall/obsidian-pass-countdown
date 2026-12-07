@@ -389,8 +389,12 @@ class PassCountdownView extends ItemView {
 			when.appendText(' ');
 			when.createSpan({ cls: 'pc-when', text: end ? formatShort(end) : '—' });
 			const extra = [record.label, record.note].filter(Boolean).join(' · ');
-			if (extra) body.createDiv({ cls: 'ap-row-desc pc-row-note', text: extra });
-			if (isActive) row.createSpan({ cls: 'ap-pill is-good', text: tr('Active', '使用中') });
+			// The active pill sits under the dates, so it never lands on top of them in a narrow panel.
+			if (extra || isActive) {
+				const desc = body.createDiv({ cls: 'ap-row-desc pc-row-note' });
+				if (isActive) desc.createSpan({ cls: 'ap-pill is-good pc-row-pill', text: tr('Active', '使用中') });
+				if (extra) desc.appendText(extra);
+			}
 			// Shown on hover or keyboard focus; always shown on touch screens.
 			const rowActions = row.createDiv({ cls: 'ap-row-actions' });
 			const edit = rowActions.createEl('button', { cls: 'pc-row-edit clickable-icon', attr: { 'aria-label': tr('Edit record', '编辑') } });

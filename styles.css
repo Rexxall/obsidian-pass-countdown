@@ -627,6 +627,47 @@
 /* History dates: each end on one line, so a narrow panel breaks only at the arrow. */
 .pass-countdown .pc-when { white-space: nowrap; }
 
+/* The plugin's own colour: ticket teal, only on titles, the setup mark and the break-even hole. */
+.pass-countdown, .pass-countdown-modal { --pc-ink: #1f6f6a; }
+.theme-dark .pass-countdown, .theme-dark .pass-countdown-modal { --pc-ink: #6cc3b8; }
+
+/* Ticket card (shown once a price is entered): one hole per use. */
+.pass-countdown .pc-value { display: grid; gap: var(--ap-s2); }
+.pass-countdown .pc-value-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ap-s3); }
+.pass-countdown .pc-value-title { color: var(--pc-ink); }
+.pass-countdown .pc-value-price { font: 600 15px/20px var(--ap-font-round); color: var(--ap-label-2); font-variant-numeric: tabular-nums; }
+.pass-countdown .pc-holes { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 2px; }
+.pass-countdown .pc-hole { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1.5px var(--ap-label-3); }
+.pass-countdown .pc-hole.is-used { background: var(--ap-label-3); box-shadow: none; }
+.pass-countdown .pc-hole.is-expiring { box-shadow: inset 0 0 0 1.5px var(--ap-fill-strong); background: repeating-linear-gradient(135deg, var(--ap-fill-strong) 0 1.5px, transparent 1.5px 3.5px); }
+.pass-countdown .pc-hole.is-break-even { box-shadow: inset 0 0 0 1.5px var(--pc-ink), 0 0 0 2px var(--ap-group), 0 0 0 3.5px var(--pc-ink); }
+.pass-countdown .pc-hole.is-used.is-break-even { background: var(--pc-ink); }
+.pass-countdown .pc-strip { position: relative; display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--ap-fill); }
+.pass-countdown .pc-strip > div { width: var(--pc-w); }
+.pass-countdown .pc-strip-used { background: var(--ap-label-3); }
+.pass-countdown .pc-strip-expiring { background: repeating-linear-gradient(135deg, var(--ap-fill-strong) 0 2px, transparent 2px 5px); }
+.pass-countdown .pc-strip .pc-strip-mark { position: absolute; top: 0; bottom: 0; left: var(--pc-at); width: 2px; background: var(--pc-ink); }
+.pass-countdown .pc-value-line { font: var(--ap-callout); color: var(--ap-label); font-variant-numeric: tabular-nums; }
+.pass-countdown .pc-value-warn { font: var(--ap-callout); color: color-mix(in srgb, var(--ap-warn) 80%, var(--ap-label)); }
+
+/* First run: the setup card in the panel. */
+.pass-countdown .pc-setup { display: grid; gap: var(--ap-s3); }
+.pass-countdown .pc-setup-mark { width: 28px; height: 28px; color: var(--pc-ink); }
+.pass-countdown .pc-setup-mark svg { width: 28px; height: 28px; stroke-width: 1.6; }
+.pass-countdown .pc-setup-title { font: var(--ap-title-2); color: var(--ap-label); }
+.pass-countdown .pc-setup-row { cursor: text; }
+.pass-countdown .pc-setup-row .ap-row-title { flex: 1; min-width: 0; color: var(--ap-label-2); }
+.pass-countdown input.pc-setup-input { flex: 0 1 58%; min-width: 0; height: 28px; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: right; font: var(--ap-body); color: var(--ap-label); font-variant-numeric: tabular-nums; }
+.pass-countdown input.pc-setup-input:focus-visible { outline: 2px solid var(--background-modifier-border-focus); outline-offset: 2px; border-radius: 4px; }
+.pass-countdown input.pc-setup-input::placeholder { color: var(--ap-label-3); }
+.pass-countdown .pc-setup-actions { display: flex; gap: var(--ap-s2); }
+.pass-countdown .pc-setup-actions button { padding-block: 10px; font-weight: 600; }
+.pass-countdown.pc-embed .pc-embed-setup { display: flex; align-items: center; justify-content: space-between; gap: var(--ap-s3); font: var(--ap-callout); }
+.ap-settings input.pc-deadline-input { border-radius: var(--ap-r-field); font-variant-numeric: tabular-nums; }
+.pass-countdown .pc-setup-actions .pc-load-sample { margin-top: 0; }
+/* Room under the last history row for the status bar, which floats over the panel's lower edge. */
+.pass-countdown.ap-view { padding-bottom: calc(var(--ap-s5) + 28px); }
+
 /* ==========================================================================
    Signature layer, shared by the plugins (same file in every repo).
    1. Serif numbers: one number per panel, in Didot italic. The plugin puts

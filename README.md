@@ -15,10 +15,10 @@
 ## Start in three steps
 
 1. Install **Pass Countdown** from *Settings → Community plugins → Browse* and enable it, then click the ticket icon in the left ribbon.
-2. Open **Settings → Pass Countdown** and set the name, total uses, days per pass and the deadline.
+2. The panel asks for the pass: name, uses, days each and the last day to activate, picked on a calendar. Add what you paid to see the cost of each use and when it pays for itself.
 3. Right after you activate a pass, click **Record activation** and confirm the start time before saving.
 
-No pass yet? Click **Load a sample** in the empty panel.
+No pass yet? Click **Load a sample** in the panel.
 
 **Needs** Obsidian <!-- DOCS-SYNC:START min -->1.10<!-- DOCS-SYNC:END --> or later, desktop or mobile. **Costs** nothing: no account, no key, no network.
 
@@ -37,7 +37,7 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 
 1. Install and enable **Pass Countdown** and click the ticket icon in the left ribbon.
 2. With no records yet, click **Load a sample** to see the countdown, ring and pace with one made-up pass. It is never exported or reminded about, and **Remove sample** deletes it.
-3. Open **Settings → Pass Countdown** and set the name, total uses, days per pass and the deadline.
+3. Fill in the pass in the panel (or later in **Settings → Pass Countdown**): name, uses, days each, the deadline and, optionally, the price.
 4. Right after you activate a pass, click **Record activation** and confirm the start time before saving.
 
 </details>
@@ -49,6 +49,7 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 
 *Before you save, the dialog shows when the pass will end, how many will be left, and whether it would overlap the running one.*
 
+- **Price and break-even** (optional): enter what the set cost and, if you like, what one use costs without it. A ticket card punches one hole per use, rings the use where the set pays for itself, strikes through the uses that can no longer start before the deadline, and shows the cost of each use and each day.
 - **Activation records.** Some prepaid bundles give a number of uses, each lasting a fixed time, with a last date to activate them, and do not tell you how many you have used. Record each activation and the panel calculates the remaining uses.
 - **Overlap warning:** shows when a new pass would run alongside the current one, and the pace you need to use them all before the deadline.
 - **Reminds you** inside Obsidian and through calendar alerts (.ics) before a pass ends.

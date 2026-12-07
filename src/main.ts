@@ -9,6 +9,11 @@ import {
 	buildIcs,
 	buildMarkdownReport,
 	computeStats,
+	computeValue,
+	formatMoney,
+	holeStates,
+	toLocalIso,
+	PassValue,
 	createRecord,
 	dueReminders,
 	editRecord,
@@ -137,6 +142,17 @@ export default class PassCountdownPlugin extends Plugin {
 		return computeStats(this.data, new Date());
 	}
 
+	/** A fresh install with nothing recorded: the panel asks for the pass instead of showing the example setup. */
+	needsSetup(): boolean {
+		return !this.data.settings.configured && this.data.records.length === 0;
+	}
+
+	/** Store the pass from the setup card and start counting. */
+	async setUp(values: Partial<PassSettings>) {
+		Object.assign(this.data.settings, values, { configured: true });
+		await this.save();
+	}
+
 	refreshAll() {
 		this.updateStatusBar();
 		this.embeds.forEach(render => render());
@@ -147,6 +163,10 @@ export default class PassCountdownPlugin extends Plugin {
 
 	updateStatusBar() {
 		if (!this.statusBar) return;
+		if (this.needsSetup()) {
+			this.statusBar.setText('');
+			return;
+		}
 		const stats = this.stats();
 		const left = stats.activeEndsAt ? formatDuration(stats.activeEndsAt.getTime() - Date.now()) : '';
 		const active = left ? ` · ${tr(`${left} left`, `剩 ${left}`)}` : '';
@@ -194,6 +214,14 @@ export default class PassCountdownPlugin extends Plugin {
 
 	/** One pass started two days ago, so the countdown, ring and pace show at once. */
 	async loadSample() {
+		// Before the pass is set up, the sample brings a made-up pass with a price, so every card shows; removing it restores the defaults.
+		if (!this.data.settings.configured) {
+			Object.assign(this.data.settings, { passName: tr('Sample 7-day pass', '示例：7 日乘车券'), totalUses: 20, passDays: 7, deadline: toLocalIso(new Date(Date.now() + 150 * MS_DAY)), pricePaid: 9800, singlePrice: 1200 });
+			for (let i = 6; i >= 1; i--) {
+				const begin = new Date(Date.now() - (2 + 7 * i) * MS_DAY);
+				this.data.records.push({ id: `${SAMPLE_PREFIX}${begin.getTime()}`, activatedAt: begin.toISOString(), expiresAt: new Date(begin.getTime() + 7 * MS_DAY).toISOString(), label: tr('Sample', '示例'), note: '', createdAt: new Date().toISOString() });
+			}
+		}
 		const start = new Date(Date.now() - 2 * MS_DAY);
 		const end = new Date(start.getTime() + this.data.settings.passDays * MS_DAY);
 		this.data.records.push({ id: `${SAMPLE_PREFIX}${start.getTime()}`, activatedAt: start.toISOString(), expiresAt: end.toISOString(), label: tr('Sample', '示例'), note: tr('Sample record, remove it any time', '示例记录，随时可删'), createdAt: new Date().toISOString() });
@@ -202,6 +230,7 @@ export default class PassCountdownPlugin extends Plugin {
 
 	async removeSamples() {
 		this.data.records = this.data.records.filter(record => !isSample(record));
+		if (!this.data.settings.configured) Object.assign(this.data.settings, { ...DEFAULT_SETTINGS, configured: false });
 		await this.save();
 		new Notice(tr('Sample removed.', '示例已删除。'));
 	}
@@ -289,6 +318,13 @@ class PassCountdownView extends ItemView {
 
 		const stack = root.createDiv({ cls: 'ap-stack' });
 
+		if (this.plugin.needsSetup()) {
+			headMain.querySelector('.ap-title')?.setText(tr('New pass', '新的票'));
+			actions.empty();
+			setupCard(stack, this.plugin);
+			return;
+		}
+
 		// How many are left: the one number this tool exists for.
 		leftCard(stack.createDiv({ cls: 'ap-card pc-left' }), stats);
 
@@ -313,6 +349,10 @@ class PassCountdownView extends ItemView {
 		}
 
 		this.paceCallout(stack, stats);
+
+		// Price and break-even, only once a price is entered: a punched ticket, one hole per use.
+		const value = computeValue(settings, stats);
+		if (value) valueCard(stack.createDiv({ cls: 'ap-card pc-value' }), settings, stats, value);
 
 		const buttons = stack.createDiv({ cls: 'ap-actions pc-buttons' });
 		const recordBtn = buttons.createEl('button', { text: tr('Record activation', '记录激活'), cls: 'mod-cta ap-wide pc-record' });
@@ -345,8 +385,8 @@ class PassCountdownView extends ItemView {
 			const body = row.createDiv({ cls: 'ap-row-main' });
 			// Each end stays on one line; a narrow panel breaks only at the arrow.
 			const when = body.createDiv({ cls: 'ap-row-title ap-num pc-row-when' });
-			when.createSpan({ cls: 'pc-when', text: start ? formatShort(start) : '—' });
-			when.appendText(' → ');
+			when.createSpan({ cls: 'pc-when', text: `${start ? formatShort(start) : '—'} →` });
+			when.appendText(' ');
 			when.createSpan({ cls: 'pc-when', text: end ? formatShort(end) : '—' });
 			const extra = [record.label, record.note].filter(Boolean).join(' · ');
 			if (extra) body.createDiv({ cls: 'ap-row-desc pc-row-note', text: extra });
@@ -532,6 +572,12 @@ class PassEmbed extends MarkdownRenderChild {
 		const { settings } = this.plugin.data;
 		el.addClass('pass-countdown', 'pc-embed', 'ap');
 		applyLook(el, settings);
+		if (this.plugin.needsSetup()) {
+			const card = el.createDiv({ cls: 'ap-card pc-embed-setup' });
+			card.createDiv({ cls: 'ap-muted', text: tr('No pass set up yet.', '还没有设置票。') });
+			card.createEl('button', { text: tr('Set up in the panel', '去面板设置') }).onclick = () => void this.plugin.activateView();
+			return;
+		}
 		const stats = this.plugin.stats();
 		const card = el.createDiv({ cls: 'ap-card pc-left' });
 		const top = card.createDiv({ cls: 'pc-embed-top' });
@@ -554,6 +600,8 @@ class PassEmbed extends MarkdownRenderChild {
 					: next ? tr(`Start the next one by ${next}.`, `下一张最晚 ${next} 激活。`) : ''
 			});
 		}
+		const value = computeValue(settings, stats);
+		if (value) lines.createDiv({ cls: 'ap-muted', text: valueLine(settings, value) });
 	}
 }
 
@@ -630,8 +678,17 @@ class PassCountdownSettingTab extends PluginSettingTab {
 			{ name: L.passName(), control: { type: 'text', key: 'passName', placeholder: DEFAULT_SETTINGS.passName } },
 			{ name: L.totalUses(), control: { type: 'number', key: 'totalUses', min: 1, step: 1, validate: v => (Number.isInteger(v) && v > 0 ? undefined : L.wholeNumber()) } },
 			{ name: L.passDays(), desc: L.passDaysDesc(), control: { type: 'number', key: 'passDays', min: 1, step: 'any', validate: v => (v > 0 ? undefined : L.aboveZero()) } },
-			{ name: L.deadline(), desc: L.deadlineDesc(), aliases: ['expiry', 'last activation', '截止'], control: { type: 'text', key: 'deadline', placeholder: DEFAULT_SETTINGS.deadline, validate: v => (!v.trim() || parseDate(v.trim()) ? undefined : L.deadlineInvalid()) } },
+			{ name: L.deadline(), desc: L.deadlineDesc(), aliases: ['expiry', 'last activation', '截止'], render: setting => this.renderDeadline(setting) },
 			{ name: L.deadlineMode(), desc: L.deadlineModeDesc(), control: { type: 'dropdown', key: 'deadlineMode', options: L.deadlineModes() } },
+			{
+				type: 'group',
+				heading: L.price(),
+				items: [
+					{ name: L.pricePaid(), desc: L.pricePaidDesc(), aliases: ['price', 'cost', '价格', '票价', '回本'], control: { type: 'number', key: 'pricePaid', min: 0, step: 'any' } },
+					{ name: L.singlePrice(), desc: L.singlePriceDesc(), aliases: ['break even', 'fare', '单价', '回本'], control: { type: 'number', key: 'singlePrice', min: 0, step: 'any' } },
+					{ name: L.currency(), control: { type: 'text', key: 'currency', placeholder: '¥' } }
+				]
+			},
 			{
 				type: 'group',
 				heading: L.reminders(),
@@ -661,6 +718,21 @@ class PassCountdownSettingTab extends PluginSettingTab {
 		];
 	}
 
+	/** Deadline as a date-and-time picker in local time, stored with the local offset. */
+	private renderDeadline(setting: Setting): void {
+		const s = this.plugin.data.settings;
+		setting.setName(L.deadline()).setDesc(L.deadlineDesc());
+		const input = setting.controlEl.createEl('input', { type: 'datetime-local', cls: 'pc-deadline-input' });
+		const current = parseDate(s.deadline);
+		if (current) input.value = toLocalInput(current);
+		input.addEventListener('change', () => {
+			const parsed = input.value ? new Date(input.value) : null;
+			applySetting(s, 'deadline', parsed && Number.isFinite(parsed.getTime()) ? toLocalIso(parsed) : '');
+			s.configured = true;
+			void this.plugin.save();
+		});
+	}
+
 	/** The last row: report a problem or suggest a feature on GitHub, with only the three versions in the link. */
 	private renderFeedback(setting: Setting): void {
 		const row = setting.settingEl;
@@ -681,6 +753,7 @@ class PassCountdownSettingTab extends PluginSettingTab {
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		applySetting(this.plugin.data.settings, key as SettingKey, value);
+		this.plugin.data.settings.configured = true;
 		await this.plugin.save();
 	}
 
@@ -689,7 +762,7 @@ class PassCountdownSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 		const s = this.plugin.data.settings;
-		const set = (key: SettingKey, value: unknown) => { applySetting(s, key, value); void this.plugin.save(); };
+		const set = (key: SettingKey, value: unknown) => { applySetting(s, key, value); s.configured = true; void this.plugin.save(); };
 
 		new Setting(containerEl).setName(L.passName()).addText(t => t.setValue(s.passName).onChange(v => set('passName', v)));
 		new Setting(containerEl).setName(L.totalUses()).addText(t => {
@@ -700,9 +773,18 @@ class PassCountdownSettingTab extends PluginSettingTab {
 			t.inputEl.type = 'number';
 			t.setValue(String(s.passDays)).onChange(v => set('passDays', Number(v)));
 		});
-		new Setting(containerEl).setName(L.deadline()).setDesc(L.deadlineDesc()).addText(t => t.setValue(s.deadline).onChange(v => set('deadline', v)));
+		this.renderDeadline(new Setting(containerEl));
 		new Setting(containerEl).setName(L.deadlineMode()).setDesc(L.deadlineModeDesc())
 			.addDropdown(d => d.addOptions(L.deadlineModes()).setValue(s.deadlineMode).onChange(v => set('deadlineMode', v)));
+
+		new Setting(containerEl).setName(L.price()).setHeading();
+		for (const key of ['pricePaid', 'singlePrice'] as const) {
+			new Setting(containerEl).setName(key === 'pricePaid' ? L.pricePaid() : L.singlePrice()).setDesc(key === 'pricePaid' ? L.pricePaidDesc() : L.singlePriceDesc()).addText(t => {
+				t.inputEl.type = 'number';
+				t.setValue(s[key] ? String(s[key]) : '').onChange(v => set(key, Number(v)));
+			});
+		}
+		new Setting(containerEl).setName(L.currency()).addText(t => t.setPlaceholder('¥').setValue(s.currency).onChange(v => set('currency', v)));
 
 		new Setting(containerEl).setName(L.reminders()).setHeading();
 		new Setting(containerEl).setName(L.inApp()).setDesc(L.inAppDesc())
@@ -738,11 +820,16 @@ const L = {
 	passDays: () => tr('Days per pass', '每张有效天数'),
 	passDaysDesc: () => tr('New records only; existing ones keep their end time.', '只影响新记录，已有记录的到期时间不变。'),
 	deadline: () => tr('Deadline', '截止时间'),
-	deadlineDesc: () => tr('With time zone, such as 2027-08-24T23:59:00+09:00.', '带时区，例如 2027-08-24T23:59:00+09:00。'),
+	deadlineDesc: () => tr('Your local time. Empty means no deadline.', '本机当地时间。留空表示没有截止。'),
+	price: () => tr('Price', '票价'),
+	pricePaid: () => tr('Price paid', '买这套花了'),
+	pricePaidDesc: () => tr('For all uses together. Shows the cost of each use and each day, and what would expire unused.', '全部次数一共的价钱。用来算每次、每天摊多少，以及用不完会作废多少。'),
+	singlePrice: () => tr('Price per use without it', '不用这套时每次花'),
+	singlePriceDesc: () => tr('A single fare or drop-in visit. Shows at which use the set pays for itself.', '比如单程票价、单次入场费。用来算第几次回本。'),
+	currency: () => tr('Currency symbol', '货币符号'),
 	deadlineMode: () => tr('The deadline is', '截止时间指的是'),
-	deadlineModeDesc: () => tr('povo codes count as used once activated, so the default is the last moment to activate.', 'povo 的兑换码激活即算用掉，所以默认是“最后可激活时刻”。'),
+	deadlineModeDesc: () => tr('Most prepaid codes count as used once activated, so the default is the last moment to activate.', '多数预付码一激活就算用掉，所以默认是“最后可激活时刻”。'),
 	deadlineModes: () => ({ activate: tr('The last moment to activate', '最后可激活时刻'), finish: tr('When every pass must have ended', '必须全部用完的时刻') }),
-	deadlineInvalid: () => tr('Use a date and time with time zone, such as 2027-08-24T23:59:00+09:00.', '请填带时区的日期时间，例如 2027-08-24T23:59:00+09:00。'),
 	wholeNumber: () => tr('Enter a whole number above 0.', '请填大于 0 的整数。'),
 	aboveZero: () => tr('Enter a number above 0.', '请填大于 0 的数。'),
 	reminders: () => tr('Reminders', '提醒'),
@@ -799,6 +886,93 @@ function applySetting(s: PassSettings, key: SettingKey, value: unknown) {
 		case 'look': s.look = value === 'journal' ? 'journal' : 'standard'; break;
 		case 'deadlineMode': s.deadlineMode = value === 'finish' ? 'finish' : 'activate'; break;
 		case 'reminderOffsets': s.reminderOffsets = asText(value); break;
+		case 'pricePaid': case 'singlePrice': { const n = Number(value); s[key] = Number.isFinite(n) && n > 0 ? n : 0; break; }
+		case 'currency': s.currency = asText(value).trim(); break;
+		case 'configured': s.configured = value === true; break;
 		case 'passName': case 'icsPath': case 'reportPath': s[key] = asText(value).trim() || DEFAULT_SETTINGS[key]; break;
 	}
+}
+
+/** "2 more to break even · ¥490 a use · ¥70 a day", or the saving once it has paid off. */
+function valueLine(settings: PassSettings, value: PassValue): string {
+	const money = (n: number) => formatMoney(n, settings.currency, getLanguage());
+	const parts: string[] = [];
+	if (value.toBreakEven !== null && !value.neverBreaksEven) {
+		parts.push(value.toBreakEven > 0
+			? tr(`${value.toBreakEven} more to break even`, `再用 ${value.toBreakEven} 次回本`)
+			: tr(`Paid off, ${money(Math.max(value.saved ?? 0, 0))} saved`, `已回本，省了 ${money(Math.max(value.saved ?? 0, 0))}`));
+	}
+	parts.push(tr(`${money(value.perUse)} a use`, `每次 ${money(value.perUse)}`));
+	parts.push(tr(`${money(value.perDay)} a day`, `每天 ${money(value.perDay)}`));
+	return parts.join(' · ');
+}
+
+/** Punched ticket: one hole per use, punched when used, struck through when it can no longer start; the break-even hole is ringed. */
+function valueCard(card: HTMLElement, settings: PassSettings, stats: PassStats, value: PassValue) {
+	const money = (n: number) => formatMoney(n, settings.currency, getLanguage());
+	const head = card.createDiv({ cls: 'pc-value-head' });
+	head.createDiv({ cls: 'ap-eyebrow pc-value-title', text: tr('Ticket', '票面') });
+	head.createDiv({ cls: 'pc-value-price ap-num', text: money(settings.pricePaid) });
+	const states = holeStates(stats, value);
+	const breakEven = value.breakEvenAt !== null && !value.neverBreaksEven ? value.breakEvenAt - 1 : -1;
+	if (states.length <= 64) {
+		const holes = card.createDiv({ cls: 'pc-holes', attr: { role: 'img', 'aria-label': tr(`${stats.used} of ${stats.total} used`, `已用 ${stats.used} / ${stats.total}`) } });
+		states.forEach((state, i) => holes.createSpan({ cls: `pc-hole is-${state}${i === breakEven ? ' is-break-even' : ''}` }));
+	} else {
+		// Too many holes for a side panel: the same three states as one strip.
+		const strip = card.createDiv({ cls: 'pc-strip', attr: { 'aria-hidden': 'true' } });
+		const share = (n: number) => `${(n / stats.total) * 100}%`;
+		strip.createDiv({ cls: 'pc-strip-used' }).setCssProps({ '--pc-w': share(stats.used) });
+		strip.createDiv({ cls: 'pc-strip-left' }).setCssProps({ '--pc-w': share(stats.total - stats.used - value.expiring) });
+		strip.createDiv({ cls: 'pc-strip-expiring' }).setCssProps({ '--pc-w': share(value.expiring) });
+		if (breakEven >= 0) strip.createDiv({ cls: 'pc-strip-mark' }).setCssProps({ '--pc-at': share(breakEven + 0.5) });
+	}
+	card.createDiv({ cls: 'pc-value-line', text: valueLine(settings, value) });
+	if (value.neverBreaksEven) card.createDiv({ cls: 'ap-cap', text: tr('Even using all of them costs more than paying each time.', '就算全部用完，也比每次单买贵。') });
+	if (value.expiring > 0) card.createDiv({ cls: 'pc-value-warn', text: tr(`${value.expiring} would expire unused, ${money(value.expiringValue)} of the price.`, `截止前用不完 ${value.expiring} 次，${money(value.expiringValue)} 会作废。`) });
+	else card.createDiv({ cls: 'ap-cap', text: tr(`${money(value.leftValue)} of the price still to use`, `还有 ${money(value.leftValue)} 没用`) });
+}
+
+/** First run: ask for the pass in the panel, with a date picker in local time; the price is optional. */
+function setupCard(parent: HTMLElement, plugin: PassCountdownPlugin) {
+	const s = plugin.data.settings;
+	const card = parent.createDiv({ cls: 'ap-card pc-setup' });
+	const mark = card.createDiv({ cls: 'pc-setup-mark', attr: { 'aria-hidden': 'true' } });
+	setIcon(mark, 'ticket');
+	card.createDiv({ cls: 'pc-setup-title', text: tr('What pass are you counting?', '要倒数哪一套票？') });
+	const form = card.createDiv({ cls: 'ap-group pc-setup-form' });
+	const field = (label: string, input: HTMLInputElement) => {
+		const row = form.createEl('label', { cls: 'ap-row pc-setup-row' });
+		row.createSpan({ cls: 'ap-row-title', text: label });
+		row.appendChild(input);
+		return input;
+	};
+	const make = (type: string, value: string, placeholder = '', attrs: Record<string, string> = {}) => createEl('input', { type, value, placeholder, attr: attrs, cls: 'pc-setup-input' });
+	const name = field(tr('Name', '名称'), make('text', '', tr('e.g. 11-ride bus coupons', '比如：公交 11 次回数券')));
+	const total = field(tr('Uses', '总次数'), make('number', String(s.totalUses), '', { min: '1', step: '1', inputmode: 'numeric' }));
+	const days = field(tr('Days each', '每次有效天数'), make('number', String(s.passDays), '', { min: '1', step: 'any', inputmode: 'decimal' }));
+	const deadline = field(tr('Activate by', '最晚激活'), make('datetime-local', ''));
+	const price = field(tr('Price paid', '买这套花了'), make('number', '', tr('optional', '可不填'), { min: '0', step: 'any', inputmode: 'decimal' }));
+	const single = field(tr('Each use without it', '不用它每次花'), make('number', '', tr('optional', '可不填'), { min: '0', step: 'any', inputmode: 'decimal' }));
+	const actions = card.createDiv({ cls: 'ap-actions pc-setup-actions' });
+	const start = actions.createEl('button', { text: tr('Start counting', '开始倒数'), cls: 'mod-cta ap-wide' });
+	start.onclick = async () => {
+		const when = deadline.value ? new Date(deadline.value) : null;
+		const uses = Math.floor(Number(total.value));
+		const length = Number(days.value);
+		if (!(uses > 0) || !(length > 0)) {
+			new Notice(tr('Enter the number of uses and days each, both above 0.', '请填大于 0 的总次数和天数。'));
+			return;
+		}
+		start.disabled = true;
+		await plugin.setUp({
+			passName: name.value.trim() || tr('My pass', '我的票'),
+			totalUses: uses,
+			passDays: length,
+			deadline: when && Number.isFinite(when.getTime()) ? toLocalIso(when) : '',
+			pricePaid: Math.max(0, Number(price.value) || 0),
+			singlePrice: Math.max(0, Number(single.value) || 0)
+		});
+	};
+	actions.createEl('button', { text: tr('Load a sample', '先看示例'), cls: 'pc-load-sample' }).onclick = () => void plugin.loadSample();
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Panel looks right again.** 1.6.1 dropped the panel's own styles by mistake: the ring for the running pass filled half the panel as a black disc, and the note card and the Countdown view for Bases lost their layout. They are back as in 1.6.0.
+- **Set up in the panel.** A new install no longer shows the example povo setup as your own pass (with a warning about 38 of 52). The panel asks for the name, uses, days each and the last day to activate, on a date picker in your local time; the price is optional. Data from any earlier version counts as set up and looks the same.
+- **Price and break-even** (optional, Settings → Price): a ticket card with one hole per use. Used holes are filled, the use where the set pays for itself against a single fare is ringed, and uses that can no longer start before the deadline are struck through, with what they would cost. The note card and the report show the same line: uses to break even, cost per use and per day.
+- The deadline in settings is a date-and-time picker instead of typing an ISO time with an offset.
+- History dates break only at the arrow in a narrow panel; the last row clears the status bar.
+- Countdown view for Bases: a new base with no columns chosen finds the date property among all note properties.
+
 ## 1.6.1
 
 - Settings end with two links, *Report a problem* and *Suggest a feature*. They open the GitHub issue form with the plugin version, Obsidian version and system filled in; nothing from your vault or settings is sent.

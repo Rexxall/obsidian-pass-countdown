@@ -14,7 +14,11 @@ import {
 	normalizeData,
 	overlappingRecords,
 	parseReminderOffsets,
-	recordFromFrontmatter
+	recordFromFrontmatter,
+	computeValue,
+	holeStates,
+	formatMoney,
+	toLocalIso
 } from '../src/core';
 
 const settings = { ...DEFAULT_SETTINGS, totalUses: 4, passDays: 7, deadline: '2026-12-31T23:59:00+09:00' };
@@ -190,4 +194,72 @@ test('full data of the older tracker (shape of a real file, values made up) migr
 	assert.equal(d.settings.deadlineMode, 'activate');
 	assert.ok(!('autoSyncAppleReminders' in d.settings), 'fields of the old tracker are dropped');
 	assert.equal(computeStats(d, new Date('2026-07-20T00:00:00Z')).remaining, 40);
+});
+
+test('value: per use, per day, break-even use and what would expire', () => {
+	const s = { ...DEFAULT_SETTINGS, totalUses: 20, passDays: 7, deadline: '2027-04-30T23:59:00+09:00', pricePaid: 9800, singlePrice: 1200 };
+	const start = new Date('2026-11-01T00:00:00Z');
+	const records = Array.from({ length: 7 }, (_, i) => createRecord(s, new Date(start.getTime() + i * 7 * MS_DAY), '', '', start, `r${i}`));
+	const stats = computeStats({ settings: s, records, notified: [] }, new Date('2026-12-07T00:00:00Z'));
+	const value = computeValue(s, stats);
+	assert.ok(value);
+	assert.equal(value.perUse, 490);
+	assert.equal(value.perDay, 70);
+	assert.equal(value.leftValue, 13 * 490);
+	assert.equal(value.breakEvenAt, 9);
+	assert.equal(value.toBreakEven, 2);
+	assert.equal(value.neverBreaksEven, false);
+	assert.equal(value.saved, 7 * 1200 - 9800);
+	assert.equal(value.expiring, 0);
+});
+
+test('value: exact break-even, never breaking even, and nothing without a price', () => {
+	const base = { ...DEFAULT_SETTINGS, totalUses: 11, passDays: 1, deadline: '' };
+	const stats = computeStats({ settings: base, records: [], notified: [] }, new Date('2026-12-07T00:00:00Z'));
+	assert.equal(computeValue(base, stats), null);
+	// A book of 11 rides for 1000 against a 100 fare pays off at the 10th ride (the Bunkyo bus example).
+	assert.equal(computeValue({ ...base, pricePaid: 1000, singlePrice: 100 }, stats)?.breakEvenAt, 10);
+	const never = computeValue({ ...base, pricePaid: 5000, singlePrice: 100 }, stats);
+	assert.equal(never?.neverBreaksEven, true);
+	assert.equal(computeValue({ ...base, pricePaid: 1000 }, stats)?.breakEvenAt, null);
+});
+
+test('value: uses that cannot start before the deadline are counted as expiring, last holes first', () => {
+	const s = { ...DEFAULT_SETTINGS, totalUses: 6, passDays: 7, deadline: '2026-12-20T00:00:00Z', pricePaid: 600 };
+	const stats = computeStats({ settings: s, records: [], notified: [] }, new Date('2026-12-01T00:00:00Z'));
+	// 19 days left: starts on day 0, 7 and 14 fit, so 3 of 6 would expire.
+	assert.equal(stats.fitBeforeDeadline, 3);
+	const value = computeValue(s, stats);
+	assert.equal(value?.expiring, 3);
+	assert.equal(value?.expiringValue, 300);
+	assert.deepEqual(holeStates(stats, value), ['left', 'left', 'left', 'expiring', 'expiring', 'expiring']);
+});
+
+test('money and local ISO formatting', () => {
+	assert.equal(formatMoney(9800, '¥', 'en'), '¥9,800');
+	assert.equal(formatMoney(2.5, '$', 'en'), '$2.5');
+	assert.equal(formatMoney(-1400, '¥', 'en'), '−¥1,400');
+	const local = new Date(2027, 3, 30, 23, 59);
+	const iso = toLocalIso(local);
+	assert.match(iso, /^2027-04-30T23:59:00[+-]\d{2}:\d{2}$/);
+	assert.equal(new Date(iso).getTime(), local.getTime());
+});
+
+test('a fresh install starts unconfigured; saved data from older versions counts as set up', () => {
+	assert.equal(normalizeData(null).settings.configured, false);
+	assert.equal(normalizeData({ settings: { totalUses: 20 }, records: [] }).settings.configured, true);
+	assert.equal(normalizeData({ records: [] }).settings.configured, true);
+	const old = normalizeData({ settings: { ...DEFAULT_SETTINGS, look: 'journal' } });
+	assert.equal(old.settings.pricePaid, 0);
+	assert.equal(old.settings.currency, '¥');
+	assert.equal(old.settings.look, 'journal');
+});
+
+test('report lists the price lines only when a price is entered', () => {
+	const s = { ...DEFAULT_SETTINGS, totalUses: 10, passDays: 1, deadline: '', pricePaid: 1000, singlePrice: 100 };
+	const report = buildMarkdownReport({ settings: s, records: [], notified: [] }, new Date('2026-12-07T00:00:00Z'), d => d.toISOString());
+	assert.match(report, /- Paid ¥1,000: ¥100 a use, ¥100 a day, ¥1,000 still to use\./);
+	assert.match(report, /- Breaks even at use 10 \(10 more\)\./);
+	const plain = buildMarkdownReport({ settings: { ...s, pricePaid: 0 }, records: [], notified: [] }, new Date('2026-12-07T00:00:00Z'), d => d.toISOString());
+	assert.doesNotMatch(plain, /Paid/);
 });

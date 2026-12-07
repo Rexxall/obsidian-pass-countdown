@@ -17,6 +17,14 @@ export interface PassSettings {
 	serifNumbers: boolean;
 	/** Look of the panels: the standard one, or the journal look (paper, serif title, figure number). */
 	look: Look;
+	/** What the whole set cost; 0 when not entered. Shown as per-use and per-day cost, value left and value that would expire. */
+	pricePaid: number;
+	/** What one use would cost without the pass (a single fare, a drop-in visit); 0 when not entered. Gives the break-even use. */
+	singlePrice: number;
+	/** Symbol shown before amounts, such as ¥ or $. */
+	currency: string;
+	/** False only on a fresh install until the pass is set up, so the author's example setup is never shown as the user's own. */
+	configured: boolean;
 }
 
 export type Look = 'standard' | 'journal';
@@ -63,7 +71,11 @@ export const DEFAULT_SETTINGS: PassSettings = {
 	inAppReminders: true,
 	reminderLeadHours: 12,
 	serifNumbers: true,
-	look: 'standard'
+	look: 'standard',
+	pricePaid: 0,
+	singlePrice: 0,
+	currency: '¥',
+	configured: true
 };
 
 export type Tone = 'normal' | 'good' | 'warn' | 'danger';
@@ -278,6 +290,7 @@ export function buildMarkdownReport(data: PassData, now: Date, formatDate: (date
 		'',
 		`- Used ${stats.used} of ${stats.total}, ${stats.remaining} left.`,
 		stats.deadline ? `- Last activation by ${formatDate(stats.deadline)}.` : '- No deadline set.',
+		...valueReportLines(data.settings, stats),
 		'',
 		'| # | Started | Ends | Label | Note |',
 		'| ---: | --- | --- | --- | --- |',
@@ -300,6 +313,8 @@ interface LegacyRecord {
 export function normalizeData(raw: unknown): PassData {
 	const input = (raw && typeof raw === 'object' ? raw : {}) as { settings?: Partial<PassSettings> & { codeInputDeadline?: string; totalUses?: number }; records?: LegacyRecord[]; notified?: unknown };
 	const legacySettings = input.settings || {};
+	// Saved data from any earlier version counts as set up; only a fresh install starts unconfigured.
+	const fresh = !input.settings && !Array.isArray(input.records);
 	// Only known settings are kept; fields of the older single-purpose tracker (Apple Reminders sync) are dropped.
 	const settings: PassSettings = { ...DEFAULT_SETTINGS };
 	for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof PassSettings)[]) {
@@ -314,6 +329,9 @@ export function normalizeData(raw: unknown): PassData {
 	settings.passDays = Math.max(1, Number(settings.passDays) || DEFAULT_SETTINGS.passDays);
 	settings.inAppReminders = settings.inAppReminders !== false;
 	settings.reminderLeadHours = Math.max(0, Number(settings.reminderLeadHours) || 0) || DEFAULT_SETTINGS.reminderLeadHours;
+	settings.pricePaid = Math.max(0, Number(settings.pricePaid) || 0);
+	settings.singlePrice = Math.max(0, Number(settings.singlePrice) || 0);
+	settings.configured = fresh ? false : settings.configured !== false;
 	const records: PassRecord[] = Array.isArray(input.records)
 		? input.records
 			.filter(r => !!r && typeof r.id === 'string' && !!parseDate(r.activatedAt) && !!parseDate(r.expiresAt))
@@ -388,4 +406,78 @@ export function dueReminders(data: PassData, now: Date): DueReminder[] {
 		if (left > 0 && left <= lead && coveredUntil < next.getTime() && !seen.has(key)) due.push({ key, kind: 'start-by', at: next });
 	}
 	return due;
+}
+
+export interface PassValue {
+	/** The price spread over every use. */
+	perUse: number;
+	/** The price spread over every day the passes cover. */
+	perDay: number;
+	/** Face value of the uses not started yet. Not a refund amount. */
+	leftValue: number;
+	/** Uses that can no longer start before the deadline, and their face value. */
+	expiring: number;
+	expiringValue: number;
+	/** The use at which the set has paid for itself against the single price (1-based); null without a single price. */
+	breakEvenAt: number | null;
+	/** Uses still needed to break even; 0 once reached. */
+	toBreakEven: number | null;
+	/** True when even using every pass would not reach the single-price total. */
+	neverBreaksEven: boolean;
+	/** Single price × uses so far − price paid: positive once the set has paid off. */
+	saved: number | null;
+}
+
+/** Money view of the set: null until a price is entered. */
+export function computeValue(settings: PassSettings, stats: PassStats): PassValue | null {
+	const price = settings.pricePaid;
+	if (!(price > 0) || stats.total <= 0) return null;
+	const perUse = price / stats.total;
+	const perDay = price / (stats.total * settings.passDays);
+	const expiring = stats.fitBeforeDeadline !== null && stats.fitBeforeDeadline < stats.remaining ? stats.remaining - stats.fitBeforeDeadline : 0;
+	let breakEvenAt: number | null = null;
+	let toBreakEven: number | null = null;
+	let neverBreaksEven = false;
+	let saved: number | null = null;
+	if (settings.singlePrice > 0) {
+		// A tiny tolerance so 10 000 / 1 000 breaks even at the 10th use, not the 11th.
+		breakEvenAt = Math.max(1, Math.ceil(price / settings.singlePrice - 1e-9));
+		neverBreaksEven = breakEvenAt > stats.total;
+		toBreakEven = Math.max(breakEvenAt - stats.used, 0);
+		saved = stats.used * settings.singlePrice - price;
+	}
+	return { perUse, perDay, leftValue: stats.remaining * perUse, expiring, expiringValue: expiring * perUse, breakEvenAt, toBreakEven, neverBreaksEven, saved };
+}
+
+export type HoleState = 'used' | 'left' | 'expiring';
+
+/** One state per use, in order: used, still to use, or past what fits before the deadline. */
+export function holeStates(stats: PassStats, value: PassValue | null): HoleState[] {
+	const expiring = value?.expiring ?? (stats.fitBeforeDeadline !== null && stats.fitBeforeDeadline < stats.remaining ? stats.remaining - stats.fitBeforeDeadline : 0);
+	return Array.from({ length: stats.total }, (_, i) => i < stats.used ? 'used' : i >= stats.total - expiring ? 'expiring' : 'left');
+}
+
+/** A whole amount with grouping, or one decimal below 10, after the currency symbol. */
+export function formatMoney(amount: number, currency: string, locale?: string): string {
+	const digits = Math.abs(amount) < 10 && Math.round(amount) !== amount ? 1 : 0;
+	const text = Math.abs(amount).toLocaleString(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+	return `${amount < 0 ? '−' : ''}${currency}${text}`;
+}
+
+/** ISO 8601 with the local offset, e.g. 2027-04-30T23:59:00+09:00, from a local date and time. */
+export function toLocalIso(date: Date): string {
+	const pad = (n: number) => String(Math.floor(Math.abs(n))).padStart(2, '0');
+	const offset = -date.getTimezoneOffset();
+	const sign = offset >= 0 ? '+' : '-';
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:00${sign}${pad(offset / 60)}:${pad(offset % 60)}`;
+}
+
+function valueReportLines(settings: PassSettings, stats: PassStats): string[] {
+	const value = computeValue(settings, stats);
+	if (!value) return [];
+	const money = (n: number) => formatMoney(n, settings.currency, 'en');
+	const lines = [`- Paid ${money(settings.pricePaid)}: ${money(value.perUse)} a use, ${money(value.perDay)} a day, ${money(value.leftValue)} still to use.`];
+	if (value.breakEvenAt !== null) lines.push(value.neverBreaksEven ? '- Does not break even against the single price.' : `- Breaks even at use ${value.breakEvenAt}${value.toBreakEven ? ` (${value.toBreakEven} more)` : ''}.`);
+	if (value.expiring > 0) lines.push(`- ${value.expiring} would expire unused before the deadline (${money(value.expiringValue)}).`);
+	return lines;
 }

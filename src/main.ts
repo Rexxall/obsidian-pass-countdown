@@ -975,4 +975,8 @@ function setupCard(parent: HTMLElement, plugin: PassCountdownPlugin) {
 		});
 	};
 	actions.createEl('button', { text: tr('Load a sample', '先看示例'), cls: 'pc-load-sample' }).onclick = () => void plugin.loadSample();
+	// Enter in any field starts counting, but not while an input method is still composing (Chinese, Japanese).
+	form.addEventListener('keydown', event => {
+		if (event.key === 'Enter' && !event.isComposing) start.click();
+	});
 }

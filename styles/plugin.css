@@ -149,7 +149,7 @@
 .pass-countdown .pc-setup-title { font: var(--ap-title-2); color: var(--ap-label); }
 .pass-countdown .pc-setup-row { cursor: text; }
 .pass-countdown .pc-setup-row .ap-row-title { flex: 1; min-width: 0; color: var(--ap-label-2); }
-.pass-countdown input.pc-setup-input { flex: 0 1 58%; min-width: 0; height: 28px; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: right; font: var(--ap-body); color: var(--ap-label); font-variant-numeric: tabular-nums; }
+.pass-countdown input.pc-setup-input { flex: 0 1 58%; min-width: 0; height: 28px; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: end; font: var(--ap-body); color: var(--ap-label); font-variant-numeric: tabular-nums; }
 .pass-countdown input.pc-setup-input:focus-visible { outline: 2px solid var(--background-modifier-border-focus); outline-offset: 2px; border-radius: 4px; }
 .pass-countdown input.pc-setup-input::placeholder { color: var(--ap-label-3); }
 .pass-countdown .pc-setup-actions { display: flex; gap: var(--ap-s2); }

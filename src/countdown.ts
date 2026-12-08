@@ -72,3 +72,9 @@ export function byClosest<T>(items: { item: T; when: When }[], now: Date): { upc
 	const past = items.filter(x => timeLeft(x.when, now).past).sort((a, b) => time(b.when) - time(a.when));
 	return { upcoming: upcoming.map(x => x.item), past: past.map(x => x.item) };
 }
+
+/** Properties to try for a base's date, in order: visible columns, formulas included, then the base's other note properties. File properties are never tried. */
+export function dateCandidates<P extends string>(order: readonly P[], all: readonly P[] = []): P[] {
+	const rest = all.filter(prop => !order.includes(prop) && !prop.startsWith('formula.'));
+	return [...order, ...rest].filter(prop => !prop.startsWith('file.'));
+}

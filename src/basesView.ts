@@ -1,5 +1,5 @@
 import { BasesEntry, BasesPropertyId, BasesView, BasesViewRegistration, Keymap, Plugin, QueryController } from 'obsidian';
-import { byClosest, elapsed, parseWhen, timeLeft, When } from './countdown';
+import { byClosest, dateCandidates, elapsed, parseWhen, timeLeft, When } from './countdown';
 import { rawValue } from './basesSupport';
 import { tr } from './i18n';
 
@@ -15,15 +15,12 @@ function whenOf(plugin: Plugin, entry: BasesEntry, prop: BasesPropertyId | null)
 	return prop ? parseWhen(rawValue(plugin, entry, prop)) : null;
 }
 
-/** The first visible property that most entries hold as a date, so the view works before anything is chosen. */
+/** The first property that most entries hold as a date, visible columns first, so the view works before anything is chosen. */
 function guessDateProperty(plugin: Plugin, view: BasesView): BasesPropertyId | null {
 	const entries = view.data.data.slice(0, 50);
 	if (!entries.length) return null;
-	// Visible columns first; a new base with no columns chosen falls back to every note property.
-	const order = view.config.getOrder();
-	const candidates = [...order, ...(view.allProperties ?? []).filter(prop => !order.includes(prop))];
-	for (const prop of candidates) {
-		if (prop.startsWith('file.') || prop.startsWith('formula.')) continue;
+	// Visible columns first, as before; a new base with no columns chosen falls back to every note property.
+	for (const prop of dateCandidates(view.config.getOrder(), view.allProperties ?? [])) {
 		const dated = entries.filter(entry => whenOf(plugin, entry, prop)).length;
 		if (dated * 2 >= entries.length) return prop;
 	}

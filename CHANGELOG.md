@@ -5,8 +5,8 @@
 - **Set up in the panel.** A new install no longer shows the example povo setup as your own pass (with a warning about 38 of 52). The panel asks for the name, uses, days each and the last day to activate, on a date picker in your local time; the price is optional. Data from any earlier version counts as set up and looks the same.
 - **Price and break-even** (optional, Settings → Price): a ticket card with one hole per use. Used holes are filled, the use where the set pays for itself against a single fare is ringed, and uses that can no longer start before the deadline are struck through, with what they would cost. The note card and the report show the same line: uses to break even, cost per use and per day.
 - The deadline in settings is a date-and-time picker instead of typing an ISO time with an offset.
-- History dates break only at the arrow in a narrow panel; the last row clears the status bar.
-- Countdown view for Bases: a new base with no columns chosen finds the date property among all note properties.
+- History dates break only at the arrow in a narrow panel, and the *Active* label sits under the dates instead of beside them; the last row clears the status bar.
+- Countdown view for Bases: visible columns are still tried first; a new base with no columns chosen also looks for the date among the other note properties.
 
 ## 1.6.2
 

@@ -121,7 +121,7 @@ export function countdownViewRegistration(plugin: Plugin, signature: () => { ser
 				const big = el.createDiv({ cls: 'pc-bases-left' });
 				big.createSpan({ cls: head.unit ? 'pc-bases-value ap-sig-num' : 'pc-bases-value is-word', text: head.value });
 				if (head.unit) big.createSpan({ cls: 'ap-unit', text: head.unit });
-				el.createDiv({ cls: 'pc-bases-date', text: formatWhen(card.end) });
+				el.createDiv({ cls: 'pc-bases-date pc-date', text: formatWhen(card.end) });
 				const done = card.start ? elapsed(card.start, card.end, now) : null;
 				if (done !== null) {
 					const meter = el.createDiv({ cls: 'ap-meter pc-bases-meter', attr: { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(done * 100)) } });

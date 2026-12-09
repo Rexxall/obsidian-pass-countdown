@@ -627,6 +627,10 @@
 
 /* History dates: each end on one line, so a narrow panel breaks only at the arrow. */
 .pass-countdown .pc-when { white-space: nowrap; }
+/* Every other date is one unit too: the sentence wraps around it, the date never breaks inside. */
+.pass-countdown .pc-date,
+.pass-countdown-modal .pc-date { white-space: nowrap; }
+.pass-countdown .pc-bases-date { overflow: hidden; text-overflow: ellipsis; }
 
 /* The plugin's own colour: ticket teal, only on titles, the setup mark and the break-even hole.
    Holes are drawn halfway between the muted and faint text colours: faint alone is under 3:1 on the card. */

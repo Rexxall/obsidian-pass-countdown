@@ -42,6 +42,13 @@ function formatDateTime(date: Date): string {
 	return date.toLocaleString(getLanguage(), { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
+/** A date is one unit: the text around it wraps, the date itself never breaks (no "12月 / 7日" in a narrow panel). */
+function appendDate(parent: HTMLElement, text: string, before = '', after = ''): void {
+	if (before) parent.appendText(before);
+	parent.createSpan({ cls: 'pc-date', text });
+	if (after) parent.appendText(after);
+}
+
 /** Month, day and time only; the year is shown when it is not this year. */
 function formatShort(date: Date): string {
 	const sameYear = date.getFullYear() === new Date().getFullYear();
@@ -339,7 +346,9 @@ class PassCountdownView extends ItemView {
 			if (isZh()) value.appendText('还剩 ');
 			value.createSpan({ cls: 'pc-duration', text: formatDuration(end.getTime() - now) });
 			if (!isZh()) value.appendText(' left');
-			currentMain.createDiv({ cls: 'ap-cap', text: tr(`Ends ${formatShort(end)}`, `${formatShort(end)} 到期`) });
+			const endsLine = currentMain.createDiv({ cls: 'ap-cap' });
+			if (isZh()) appendDate(endsLine, formatShort(end), '', ' 到期');
+			else appendDate(endsLine, formatShort(end), 'Ends ');
 			const span = start ? end.getTime() - start.getTime() : 0;
 			this.ring(current, span > 0 ? (end.getTime() - now) / span : 0);
 		} else {
@@ -453,7 +462,7 @@ class PassCountdownView extends ItemView {
 		text.createEl('strong', { text: tone === 'warn' ? tr('Getting tight. ', '时间紧了。') : tr('On pace. ', '节奏正常。') });
 		if (stats.latestNextActivation) {
 			text.appendText(tr(`To use all ${stats.remaining} before the deadline, start the next one by `, `要在截止前用完剩下的 ${stats.remaining} 次，下一张最晚在 `));
-			text.createEl('strong', { text: formatDateTime(stats.latestNextActivation) });
+			text.createEl('strong', { cls: 'pc-date', text: formatDateTime(stats.latestNextActivation) });
 			text.appendText(tr('.', ' 激活。'));
 		}
 		if (stats.daysPerUse !== null) text.createDiv({ cls: 'ap-cap', text: tr(`${stats.daysPerUse.toFixed(1)} days per use left`, `平均每次还有 ${stats.daysPerUse.toFixed(1)} 天`) });
@@ -505,7 +514,7 @@ class RecordModal extends Modal {
 		const preview = contentEl.createDiv({ cls: 'ap-card is-flat pc-preview' });
 		const endCol = preview.createDiv();
 		endCol.createDiv({ cls: 'ap-cap', text: tr('This pass will end', '这张的到期时间') });
-		const endValue = endCol.createDiv({ cls: 'pc-preview-value ap-num' });
+		const endValue = endCol.createDiv({ cls: 'pc-preview-value ap-num pc-date' });
 		const leftCol = preview.createDiv({ cls: 'pc-preview-right' });
 		leftCol.createDiv({ cls: 'ap-cap', text: editing ? tr('Left', '剩余') : tr('After this', '记完后') });
 		const after = editing ? stats.remaining : stats.remaining - 1;
@@ -592,17 +601,16 @@ class PassEmbed extends MarkdownRenderChild {
 		if (stats.activeEndsAt) {
 			const left = formatDuration(stats.activeEndsAt.getTime() - Date.now());
 			const ends = formatShort(stats.activeEndsAt);
-			lines.createDiv({ text: tr(`Current pass: ${left} left, ends ${ends}`, `当前这张还剩 ${left}，${ends} 到期`) });
+			const line = lines.createDiv();
+			if (isZh()) appendDate(line, ends, `当前这张还剩 ${left}，`, ' 到期');
+			else appendDate(line, ends, `Current pass: ${left} left, ends `);
 		}
 		if (stats.remaining > 0 && stats.daysToDeadline !== null && stats.daysToDeadline > 0) {
 			const tight = stats.fitBeforeDeadline !== null && stats.fitBeforeDeadline < stats.remaining;
 			const next = stats.latestNextActivation ? formatShort(stats.latestNextActivation) : '';
-			lines.createDiv({
-				cls: tight ? 'pc-embed-warn' : 'ap-muted',
-				text: tight
-					? tr(`Only ${stats.fitBeforeDeadline} of ${stats.remaining} can still start before the deadline.`, `剩下 ${stats.remaining} 次，截止前只来得及激活 ${stats.fitBeforeDeadline} 次。`)
-					: next ? tr(`Start the next one by ${next}.`, `下一张最晚 ${next} 激活。`) : ''
-			});
+			const line = lines.createDiv({ cls: tight ? 'pc-embed-warn' : 'ap-muted' });
+			if (tight) line.setText(tr(`Only ${stats.fitBeforeDeadline} of ${stats.remaining} can still start before the deadline.`, `剩下 ${stats.remaining} 次，截止前只来得及激活 ${stats.fitBeforeDeadline} 次。`));
+			else if (next) appendDate(line, next, tr('Start the next one by ', '下一张最晚 '), tr('.', ' 激活。'));
 		}
 		const value = computeValue(settings, stats);
 		if (value) lines.createDiv({ cls: 'ap-muted', text: valueLine(settings, value) });
@@ -871,7 +879,9 @@ function leftCard(card: HTMLElement, stats: PassStats) {
 	meter.createDiv({ cls: 'ap-meter-fill' }).setCssProps({ '--ap-value': `${stats.total ? Math.min(Math.max(stats.remaining / stats.total, 0), 1) * 100 : 0}%` });
 	const split = card.createDiv({ cls: 'ap-split' });
 	split.createSpan({ text: tr(`${stats.used} used`, `已用 ${stats.used} 次`) });
-	split.createSpan({ text: stats.deadline ? tr(`Last activation ${formatDate(stats.deadline)}`, `最晚激活 ${formatDate(stats.deadline)}`) : tr('No deadline set', '未设截止时间') });
+	const last = split.createSpan();
+	if (stats.deadline) appendDate(last, formatDate(stats.deadline), tr('Last activation ', '最晚激活 '));
+	else last.setText(tr('No deadline set', '未设截止时间'));
 }
 
 function asText(value: unknown): string {

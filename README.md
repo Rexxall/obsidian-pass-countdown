@@ -22,7 +22,7 @@ No pass yet? Click **Load a sample** in the panel.
 
 **Needs** Obsidian <!-- DOCS-SYNC:START min -->1.10<!-- DOCS-SYNC:END --> or later, desktop or mobile. **Costs** nothing: no account, no key, no network.
 
-Something not working? [Copy a fix-it prompt](docs/troubleshooting.md) for your AI assistant.
+Something not working? [Copy a fix-it prompt](docs/troubleshooting.md) for your AI assistant, or use **Report a problem** at the end of the plugin's settings.
 
 ## Use it from your AI agent
 
@@ -36,8 +36,8 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 <summary><b>First run, step by step</b></summary>
 
 1. Install and enable **Pass Countdown** and click the ticket icon in the left ribbon.
-2. With no records yet, click **Load a sample** to see the countdown, ring and pace with one made-up pass. It is never exported or reminded about, and **Remove sample** deletes it.
-3. Fill in the pass in the panel (or later in **Settings → Pass Countdown**): name, uses, days each, the deadline and, optionally, the price.
+2. To look around first, click **Load a sample**: a made-up 20-use pass with a price, so the countdown, ring, pace and ticket card all show. It is never exported or reminded about, and **Remove sample** deletes it.
+3. Fill in the pass in the panel (or later in **Settings → Pass Countdown**): name, uses, days each, the last moment to activate on a date-and-time picker and, optionally, the price.
 4. Right after you activate a pass, click **Record activation** and confirm the start time before saving.
 
 </details>
@@ -49,7 +49,7 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 
 *Before you save, the dialog shows when the pass will end, how many will be left, and whether it would overlap the running one.*
 
-- **Price and break-even** (optional): enter what the set cost and, if you like, what one use costs without it. A ticket card punches one hole per use, rings the use where the set pays for itself, strikes through the uses that can no longer start before the deadline, and shows the cost of each use and each day.
+- **Price and break-even** (optional): enter what the set cost and, if you like, what one use costs without it (currency symbol in settings, ¥ by default). A ticket card punches one hole per use, rings the use where the set pays for itself, strikes through the uses that can no longer start before the deadline, and shows the cost of each use and each day.
 - **Activation records.** Some prepaid bundles give a number of uses, each lasting a fixed time, with a last date to activate them, and do not tell you how many you have used. Record each activation and the panel calculates the remaining uses.
 - **Overlap warning:** shows when a new pass would run alongside the current one, and the pace you need to use them all before the deadline.
 - **Reminds you** inside Obsidian and through calendar alerts (.ics) before a pass ends.
@@ -57,7 +57,8 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 - **Status bar:** `47/52 · 3 d 4 h left`.
 - **Calendar reminders.** Export an `.ics` file with one event per pass and alerts before it ends (12 h, 1 h and at the end by default) for Apple Calendar, Google Calendar or Outlook.
 - **Reminders inside Obsidian,** once when the running pass is about to end and once when the latest start that still fits every pass is near.
-- **Countdown view for Bases.** In any base, switch the view to *Countdown*: one card per note with the days left until a date property (a deadline, an exam, a visa renewal), soonest first by default, with the ones that have passed below. Your own base sort is preserved. Pick a start property to see how far along each one is. With Bases turned off nothing changes.
+- **Countdown view for Bases.** In any base, switch the view to *Countdown*: one card per note with the days left until a date property (a deadline, an exam, a visa renewal), soonest first by default, with the ones that have passed below. Your own base sort is preserved. Pick a start property to see how far along each one is; with no date property picked, it uses the first one that holds dates. With Bases turned off nothing changes.
+- **Look** (Settings → Look): countdown numbers in serif, on by default, and a *Journal* look with paper, a serif title and small-caps labels.
 - **Markdown report** of every activation, **import** from notes with `activated_at` / `expires_at` frontmatter, and **edit** a record if you typed the wrong start time.
 
 <picture>
@@ -67,7 +68,7 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 
 <img src="docs/screenshots/note-card.jpg" width="900" alt="A pass card inside a weekly note">
 
-*A `pass-countdown` code block shows the same count inside any note. It updates every minute.*
+*A `pass-countdown` code block shows the same count inside any note, with the cost per use once a price is set. It updates every minute.*
 
 The plugin started with a Japanese mobile data bundle (52 uses of 7-day unlimited data, to be activated by 24 August 2027), and works for any pass of the same shape: gym visits that expire, ticket books, trial periods.
 
@@ -99,7 +100,7 @@ Nowhere. Records live in this plugin's `data.json` in your vault; the report and
 
 **Checking a download:** from 1.4.1 on, GitHub Actions builds the release files and signs where they came from. Check one with `gh attestation verify main.js --repo Rexxall/obsidian-pass-countdown`.
 
-**Example: povo2.0 7-day data (52 uses).** This is the default setup: 52 uses, 7 days each, deadline `2027-08-24T23:59:00+09:00`. Check your own purchase for the exact terms.
+**Example: povo2.0 7-day data (52 uses).** In the setup card: 52 uses, 7 days each, activate by 24 August 2027, 23:59 Japan time. Check your own purchase for the exact terms.
 
 </details>
 
@@ -132,11 +133,11 @@ npm test   # end times, pace, overlap, .ics, report escaping, import, editing, r
 
 `styles.css` is generated: edit `styles/plugin.css` and run `npm run styles`. For CI, releases and reporting issues, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**1.5.0:** a *Countdown* view for Bases: days left until a date property, one card per note. Needs Obsidian <!-- DOCS-SYNC:START min -->1.10<!-- DOCS-SYNC:END -->.
+**1.6.1:** *Report a problem* and *Suggest a feature* at the end of settings; they fill in only the plugin, Obsidian and system versions.
 
-**1.4.0:** no findings left in the community directory's review, with the same look. 
+**1.6.0:** serif countdown numbers and a *Journal* look.
 
-**1.3.0:** a sample pass for a new panel, the interface language read with Obsidian's `getLanguage()`, and a README in English and Chinese. Full history in [CHANGELOG.md](CHANGELOG.md).
+**1.5.0:** a *Countdown* view for Bases: days left until a date property, one card per note. Needs Obsidian <!-- DOCS-SYNC:START min -->1.10<!-- DOCS-SYNC:END -->. Full history in [CHANGELOG.md](CHANGELOG.md).
 
 </details>
 

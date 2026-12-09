@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.png">
-  <img src="assets/readme/hero-light.png" width="100%" alt="Pass Countdown: a ticket for a pass with 45 of 52 uses left, with the Pass Countdown panel printed on it.">
+  <img src="assets/readme/hero-light.png" width="100%" alt="Pass Countdown: use every day of a multi-use pass. A ticket for a pass with 45 of 52 uses left, with the panel printed on it: no active pass, a Getting tight warning, and the punched ticket card with used, break-even and would-expire holes.">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/pass-countdown"><b>Install from Obsidian</b></a> · <a href="https://rexxall.github.io/#pass-countdown">See how it works</a></p>
@@ -58,7 +58,7 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 - **Calendar reminders.** Export an `.ics` file with one event per pass and alerts before it ends (12 h, 1 h and at the end by default) for Apple Calendar, Google Calendar or Outlook.
 - **Reminders inside Obsidian,** once when the running pass is about to end and once when the latest start that still fits every pass is near.
 - **Countdown view for Bases.** In any base, switch the view to *Countdown*: one card per note with the days left until a date property (a deadline, an exam, a visa renewal), soonest first by default, with the ones that have passed below. Your own base sort is preserved. Pick a start property to see how far along each one is; with no date property picked, it uses the first one that holds dates. With Bases turned off nothing changes.
-- **Look** (Settings → Look): countdown numbers in serif, on by default, and a *Journal* look with paper, a serif title and small-caps labels.
+- **Look** (Settings → Look): countdown numbers in serif, on by default, and a *Journal* look with paper and a serif title.
 - **Markdown report** of every activation, **import** from notes with `activated_at` / `expires_at` frontmatter, and **edit** a record if you typed the wrong start time.
 
 <picture>

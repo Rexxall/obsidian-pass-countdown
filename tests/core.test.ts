@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
 	DEFAULT_SETTINGS,
 	MS_DAY,
@@ -262,4 +263,24 @@ test('report lists the price lines only when a price is entered', () => {
 	assert.match(report, /- Breaks even at use 10 \(10 more\)\./);
 	const plain = buildMarkdownReport({ settings: { ...s, pricePaid: 0 }, records: [], notified: [] }, new Date('2026-12-07T00:00:00Z'), d => d.toISOString());
 	assert.doesNotMatch(plain, /Paid/);
+});
+
+test('a pass without a deadline asks for it in the panel, not in settings', () => {
+    const main = readFileSync('src/main.ts', 'utf8');
+    assert.doesNotMatch(main, /Set a deadline in settings/);
+    const callout = main.slice(main.indexOf('private paceCallout'), main.indexOf('private paceCallout') + 1600);
+    assert.match(callout, /type: 'datetime-local'/);
+    assert.match(callout, /applySetting\(this\.plugin\.data\.settings, 'deadline', toLocalIso\(parsed\)\)/);
+});
+
+test('every date follows the language of the text around it, in the panel and in Bases', () => {
+    const main = readFileSync('src/main.ts', 'utf8');
+    const bases = readFileSync('src/basesView.ts', 'utf8');
+    assert.doesNotMatch(main, /toLocale(Date)?String\(getLanguage\(\)/);
+    assert.doesNotMatch(bases, /toLocaleString\(undefined/);
+    assert.match(readFileSync('src/i18n.ts', 'utf8'), /return isZh\(\) \? getLanguage\(\) : 'en';/);
+});
+
+test('one day is "1 day"', () => {
+    assert.match(readFileSync('src/main.ts', 'utf8'), /settings\.passDays === 1 \? 'day' : 'days'/);
 });

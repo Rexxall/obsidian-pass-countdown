@@ -9,3 +9,11 @@ export function isZh(): boolean {
 export function tr(en: string, zh: string): string {
 	return isZh() ? zh : en;
 }
+
+/**
+ * Locale for dates: the interface language when the text is Chinese, English otherwise, so a date
+ * always reads in the same language as the sentence around it (no "Ends 12月11日").
+ */
+export function dateLocale(): string {
+	return isZh() ? getLanguage() : 'en';
+}

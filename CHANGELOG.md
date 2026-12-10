@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Add the deadline from the panel.** A pass started without one used to say *Set a deadline in settings*; the panel now has the date field right there, and the forecast appears as soon as you pick a date.
+- Dates follow the language of the text around them, the same in the panel and in Bases cards: English text gets English dates (no more *Ends 12月11日* in a Japanese Obsidian, or a Bases card in the system's format next to a panel in English). Chinese is unchanged.
+- *Ends 1 day after activation* for a one-day pass.
 - **Set up in the panel.** A new install no longer shows the example povo setup as your own pass (with a warning about 38 of 52). The panel asks for the name, uses, days each and the last day to activate, on a date picker in your local time; the price is optional. Data from any earlier version counts as set up and looks the same.
 - **Price and break-even** (optional, Settings → Price): a ticket card with one hole per use. Used holes are filled, the use where the set pays for itself against a single fare is ringed, and uses that can no longer start before the deadline are struck through, with what they would cost. The note card and the report show the same line: uses to break even, cost per use and per day.
 - The deadline in settings is a date-and-time picker instead of typing an ISO time with an offset.

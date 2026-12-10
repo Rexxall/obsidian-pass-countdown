@@ -1,7 +1,7 @@
 import { BasesEntry, BasesPropertyId, BasesView, BasesViewRegistration, Keymap, Plugin, QueryController } from 'obsidian';
 import { byClosest, dateCandidates, elapsed, parseWhen, timeLeft, When } from './countdown';
 import { rawValue } from './basesSupport';
-import { tr } from './i18n';
+import { dateLocale, tr } from './i18n';
 
 export const COUNTDOWN_VIEW_ID = 'pass-countdown-countdown';
 
@@ -32,7 +32,7 @@ function formatWhen(when: When): string {
 		? { month: 'short', day: 'numeric', weekday: 'short' }
 		: { month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' };
 	if (when.date.getFullYear() !== new Date().getFullYear()) options.year = 'numeric';
-	return when.date.toLocaleString(undefined, options);
+	return when.date.toLocaleString(dateLocale(), options);
 }
 
 /** The large number and its unit, and the tone of the card. */

@@ -27,7 +27,7 @@ import {
 	withoutSamples
 } from './core';
 import { feedbackUrl, platformName, type FeedbackKind } from './feedback';
-import { isZh, tr } from './i18n';
+import { dateLocale, isZh, tr } from './i18n';
 import { registerBasesViewWhenReady } from './basesSupport';
 import { watchSettingGroups } from './settingGroups';
 import { COUNTDOWN_VIEW_ID, countdownViewRegistration } from './basesView';
@@ -39,7 +39,7 @@ const FRONTMATTER_FIELDS = ['activated_at', 'expires_at', 'activation_id'];
 
 /** Follows the Obsidian interface language rather than the system locale. */
 function formatDateTime(date: Date): string {
-	return date.toLocaleString(getLanguage(), { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+	return date.toLocaleString(dateLocale(), { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 /** A date is one unit: the text around it wraps, the date itself never breaks (no "12月 / 7日" in a narrow panel). */
@@ -52,11 +52,11 @@ function appendDate(parent: HTMLElement, text: string, before = '', after = ''):
 /** Month, day and time only; the year is shown when it is not this year. */
 function formatShort(date: Date): string {
 	const sameYear = date.getFullYear() === new Date().getFullYear();
-	return date.toLocaleString(getLanguage(), { year: sameYear ? undefined : 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+	return date.toLocaleString(dateLocale(), { year: sameYear ? undefined : 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function formatDate(date: Date): string {
-	return date.toLocaleDateString(getLanguage(), { year: 'numeric', month: 'short', day: 'numeric' });
+	return date.toLocaleDateString(dateLocale(), { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 function formatDuration(ms: number): string {
@@ -446,7 +446,15 @@ class PassCountdownView extends ItemView {
 			return;
 		}
 		if (!stats.deadline || stats.daysToDeadline === null) {
-			text.appendText(tr('Set a deadline in settings to see whether you can use them all.', '在设置里填截止时间，就能看出能不能全部用完。'));
+			// The deadline is set right here, the same field as in the first form, instead of in settings.
+			text.appendText(tr('Add the deadline to see whether you can use them all: ', '填上截止时间，就能看出能不能全部用完：'));
+			const input = text.createEl('input', { type: 'datetime-local', cls: 'pc-deadline-input pc-inline-deadline', attr: { 'aria-label': tr('Deadline', '截止时间') } });
+			input.addEventListener('change', () => {
+				const parsed = input.value ? new Date(input.value) : null;
+				if (!parsed || !Number.isFinite(parsed.getTime())) return;
+				applySetting(this.plugin.data.settings, 'deadline', toLocalIso(parsed));
+				void this.plugin.save();
+			});
 			return;
 		}
 		if (stats.daysToDeadline <= 0) {
@@ -541,7 +549,7 @@ class RecordModal extends Modal {
 		update();
 
 		const foot = contentEl.createDiv({ cls: 'ap-modal-foot' });
-		foot.createDiv({ cls: 'ap-foot-note', text: editing ? tr('The pass keeps its length.', '有效时长不变。') : tr(`Ends ${settings.passDays} days after activation.`, `激活后 ${settings.passDays} 天到期。`) });
+		foot.createDiv({ cls: 'ap-foot-note', text: editing ? tr('The pass keeps its length.', '有效时长不变。') : tr(`Ends ${settings.passDays} ${settings.passDays === 1 ? 'day' : 'days'} after activation.`, `激活后 ${settings.passDays} 天到期。`) });
 		const cancel = foot.createEl('button', { text: tr('Cancel', '取消') });
 		cancel.onclick = () => this.close();
 		const save = foot.createEl('button', { text: tr('Save', '保存'), cls: 'mod-cta' });

@@ -133,6 +133,8 @@ npm test   # end times, pace, overlap, .ics, report escaping, import, editing, r
 
 `styles.css` is generated: edit `styles/plugin.css` and run `npm run styles`. For CI, releases and reporting issues, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+**1.6.2:** panels, cards and buttons are styled again; 1.6.1 had lost most of its interface styles.
+
 **1.6.1:** *Report a problem* and *Suggest a feature* at the end of settings; they fill in only the plugin, Obsidian and system versions.
 
 **1.6.0:** serif countdown numbers and a *Journal* look.

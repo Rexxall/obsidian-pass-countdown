@@ -137,6 +137,8 @@ npm test   # 終了時刻、ペース、重複、.ics、レポートのエスケ
 
 `styles.css` は生成ファイルです。`styles/plugin.css` を編集し、`npm run styles` を実行します。CI、リリース、不具合報告については [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
 
+**1.6.2：** パネル、カード、ボタンのスタイルが元に戻りました。1.6.1 ではインターフェースのスタイルの大半が抜けていました。
+
 **1.6.1：** 設定の最後に *Report a problem* と *Suggest a feature* を追加しました。自動で入るのはプラグイン、Obsidian、OS のバージョンだけです。
 
 **1.6.0：** カウントダウンの数字をセリフ体にし、*Journal* の外観を追加しました。

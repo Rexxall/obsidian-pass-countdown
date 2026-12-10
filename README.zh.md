@@ -137,6 +137,8 @@ npm test   # 到期时间、节奏、重叠、.ics、报告转义、导入、编
 
 `styles.css` 由脚本生成：修改 `styles/plugin.css` 后运行 `npm run styles`。CI、发布和提 issue 的方式见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
+**1.6.2：** 面板、卡片和按钮的样式恢复了，1.6.1 丢了大部分界面样式。
+
 **1.6.1：** 设置最下面多了 **报告问题** 和 **功能建议** ，只自动填上插件、Obsidian 和系统的版本。
 
 **1.6.0：** 倒计时数字改用衬线体，新增“手账”外观。

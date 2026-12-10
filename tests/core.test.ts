@@ -266,21 +266,21 @@ test('report lists the price lines only when a price is entered', () => {
 });
 
 test('a pass without a deadline asks for it in the panel, not in settings', () => {
-    const main = readFileSync('src/main.ts', 'utf8');
-    assert.doesNotMatch(main, /Set a deadline in settings/);
-    const callout = main.slice(main.indexOf('private paceCallout'), main.indexOf('private paceCallout') + 1600);
-    assert.match(callout, /type: 'datetime-local'/);
-    assert.match(callout, /applySetting\(this\.plugin\.data\.settings, 'deadline', toLocalIso\(parsed\)\)/);
+	const main = readFileSync('src/main.ts', 'utf8');
+	assert.doesNotMatch(main, /Set a deadline in settings/);
+	const callout = main.slice(main.indexOf('private paceCallout'), main.indexOf('private paceCallout') + 1600);
+	assert.match(callout, /type: 'datetime-local'/);
+	assert.match(callout, /applySetting\(this\.plugin\.data\.settings, 'deadline', toLocalIso\(parsed\)\)/);
 });
 
 test('every date follows the language of the text around it, in the panel and in Bases', () => {
-    const main = readFileSync('src/main.ts', 'utf8');
-    const bases = readFileSync('src/basesView.ts', 'utf8');
-    assert.doesNotMatch(main, /toLocale(Date)?String\(getLanguage\(\)/);
-    assert.doesNotMatch(bases, /toLocaleString\(undefined/);
-    assert.match(readFileSync('src/i18n.ts', 'utf8'), /return isZh\(\) \? getLanguage\(\) : 'en';/);
+	const main = readFileSync('src/main.ts', 'utf8');
+	const bases = readFileSync('src/basesView.ts', 'utf8');
+	assert.doesNotMatch(main, /toLocale(Date)?String\(getLanguage\(\)/);
+	assert.doesNotMatch(bases, /toLocaleString\(undefined/);
+	assert.match(readFileSync('src/i18n.ts', 'utf8'), /return isZh\(\) \? getLanguage\(\) : 'en';/);
 });
 
 test('one day is "1 day"', () => {
-    assert.match(readFileSync('src/main.ts', 'utf8'), /settings\.passDays === 1 \? 'day' : 'days'/);
+	assert.match(readFileSync('src/main.ts', 'utf8'), /settings\.passDays === 1 \? 'day' : 'days'/);
 });

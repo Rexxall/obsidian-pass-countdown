@@ -36,7 +36,7 @@ Enable **Settings → General → Command line interface** in Obsidian Desktop.
 <summary><b>First run, step by step</b></summary>
 
 1. Install and enable **Pass Countdown** and click the ticket icon in the left ribbon.
-2. To look around first, click **Load a sample**: a made-up 20-use pass with a price, so the countdown, ring, pace and ticket card all show. It is never exported or reminded about, and **Remove sample** deletes it.
+2. To look around first, click **Load a sample**. Before you have set up a pass it loads a made-up 20-use pass with a price, so the countdown, ring, pace and ticket card all show; once your pass is set up it adds one sample activation to it. It is never exported or reminded about, and **Remove sample** deletes it.
 3. Fill in the pass in the panel (or later in **Settings → Pass Countdown**): name, uses, days each, the last moment to activate on a date-and-time picker and, optionally, the price.
 4. Right after you activate a pass, click **Record activation** and confirm the start time before saving.
 

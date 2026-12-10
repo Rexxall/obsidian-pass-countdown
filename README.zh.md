@@ -1,19 +1,15 @@
 <p align="right"><a href="README.md">English</a> · <a href="README.ja.md">日本語</a></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/icon-dark.svg"><img src="assets/readme/icon-light.svg" width="96" height="96" alt="Pass Countdown 图标"></picture></p>
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-dark.svg">
-  <img src="assets/readme/hero-zh-light.svg" width="100%" alt="Pass Countdown（多次券倒数）：多次券一天也不浪费，下一张什么时候开一眼知道。一张 52 次、每次 7 天的通行证：还剩 44 次，当前这张剩 6 天 23 小时，并显示下一张最晚什么时候开。">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-zh-dark.png">
+  <img src="assets/readme/hero-zh-light.png" width="100%" alt="Pass Countdown：多次券，一天也不浪费。一张还剩 45/52 次的票，票面印着面板：当前没有生效的券、“Getting tight”提醒，以及打了孔的票卡，分出已用、回本和会过期的格子。">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/pass-countdown"><b>在 Obsidian 里安装</b></a> · <a href="https://rexxall.github.io/#pass-countdown">看它怎么用</a></p>
 
-<img src="assets/readme/demo.webp" width="100%" alt="在 Pass Countdown 面板里记录一次激活：窗口先显示新的一张何时到期、之后还剩几次；保存后次数减一，新的 7 天圆环开始走，下一张的最晚开始时间往后推一周。">
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-zh-dark.svg">
-  <img src="assets/readme/cards-zh-light.svg" width="100%" alt="剩几次一眼看到：次数、剩余时间、节奏。不会叠着用：压掉正在用的，先提醒你。提醒带出去：导出 .ics，到期前提醒。">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-zh-dark.svg">
+  <img src="assets/readme/demo-zh-light.svg" width="100%" alt="Pass Countdown 三步：52 次里还剩 45 次；记录窗口先显示这张何时到期、之后还剩 44 次；保存后剩 44 次，新的 7 天圆环开始走。">
 </picture>
 
 ## 三步上手

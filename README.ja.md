@@ -1,19 +1,15 @@
 <p align="right"><a href="README.md">English</a> · <a href="README.zh.md">中文</a></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/icon-dark.svg"><img src="assets/readme/icon-light.svg" width="96" height="96" alt="Pass Countdown のアイコン"></picture></p>
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg">
-  <img src="assets/readme/hero-light.svg" width="100%" alt="Pass Countdown：回数券の残り回数と、次の券を使い始める最終時刻を確認できます。1 回 7 日間、全 52 回の券で残り 44 回。現在の券は残り 6 日 23 時間です。">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-ja-dark.png">
+  <img src="assets/readme/hero-ja-light.png" width="100%" alt="Pass Countdown：回数券を、一日も無駄にしない。52 回中残り 45 回の券に、パネルが印刷されている。使用中の券なし、「Getting tight」の警告、使用済み・元が取れる回・期限切れになる回に分かれた穴あきのチケットカード。">
 </picture>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/pass-countdown"><b>Obsidian からインストール</b></a> · <a href="https://rexxall.github.io/#pass-countdown">使い方を見る</a></p>
 
-<img src="assets/readme/demo.webp" width="100%" alt="Pass Countdown で利用開始を記録する操作。ダイアログに終了時刻と残り回数が表示されます。保存すると残り回数が 1 回減り、7 日間のリングが動き始め、次回開始の最終時刻が 1 週間後に移ります。">
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/cards-dark.svg">
-  <img src="assets/readme/cards-light.svg" width="100%" alt="残り回数、残り時間、利用ペースを確認できます。現在の券と重なる場合は警告します。.ics ファイルで終了前の通知をカレンダーに追加できます。">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-ja-dark.svg">
+  <img src="assets/readme/demo-ja-light.svg" width="100%" alt="Pass Countdown の 3 ステップ：52 回中、残り 45 回。記録画面に、この券の終了時刻と、残りが 44 回になることが表示される。保存すると残り 44 回になり、新しい 7 日間のリングが動き始める。">
 </picture>
 
 ## 3 ステップで始める

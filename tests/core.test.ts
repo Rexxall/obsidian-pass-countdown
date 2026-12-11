@@ -418,3 +418,12 @@ test('an export never replaces a note of yours with the same name', () => {
 	const main = readFileSync('src/main.ts', 'utf8');
 	assert.match(main, /if \(!file \|\| isOwnExport\(await this\.app\.vault\.read\(file\)\)\) break;/);
 });
+
+test('final review: the sample goes before a real activation; exports are recognised by their own markers only; a note named sample- stays real', () => {
+	const main = readFileSync('src/main.ts', 'utf8');
+	assert.match(main, /if \(this\.data\.records\.some\(isSample\)\) await this\.removeSamples\(false\);\n\t\t\t\tnew RecordModal/);
+	assert.equal(isOwnExport('---\ntitle: My notes\n---\n\ntype: pass-countdown-report\n'), false, 'the type in the text, not the properties');
+	assert.equal(isOwnExport('# notes\nPRODID:-//Pass Countdown//Obsidian//EN\n'), false, 'a note quoting a calendar line');
+	const r = recordFromFrontmatter({ activated_at: '2026-12-01T10:00:00+09:00' }, 'sample-01', settings);
+	assert.equal(r?.id, 'note-sample-01');
+});

@@ -155,7 +155,14 @@ export default class PassCountdownPlugin extends Plugin {
 	 * it against: the sample goes and the panel asks for your pass first.
 	 */
 	openRecord() {
-		if (this.hasOwnPass()) { new RecordModal(this.app, this).open(); return; }
+		if (this.hasOwnPass()) {
+			// A real activation never sits next to the sample: the sample goes first, so counts and money stay right.
+			void (async () => {
+				if (this.data.records.some(isSample)) await this.removeSamples(false);
+				new RecordModal(this.app, this).open();
+			})();
+			return;
+		}
 		void (async () => {
 			if (this.data.records.some(isSample)) await this.removeSamples(false);
 			await this.activateView();

@@ -355,7 +355,9 @@ export function recordFromFrontmatter(fm: Record<string, unknown> | undefined, f
 	const start = parseDate(typeof fm.activated_at === 'string' ? fm.activated_at : undefined);
 	if (!start) return null;
 	const end = parseDate(typeof fm.expires_at === 'string' ? fm.expires_at : undefined) ?? addDays(start, settings.passDays);
-	const id = typeof fm.activation_id === 'string' && fm.activation_id ? fm.activation_id : fallbackId;
+	const raw = typeof fm.activation_id === 'string' && fm.activation_id ? fm.activation_id : fallbackId;
+	// A note named "sample-…" is a real activation: its id must never read as the sample's.
+	const id = raw.startsWith(SAMPLE_PREFIX) ? `note-${raw}` : raw;
 	return { id, activatedAt: start.toISOString(), expiresAt: end.toISOString(), label: '', note: '', createdAt: start.toISOString() };
 }
 
@@ -537,7 +539,12 @@ export function fromLocalInput(input: string, previous: Date | null): Date | nul
 
 /** A file this plugin wrote (its report or calendar file), which saving again may replace. */
 export function isOwnExport(content: string): boolean {
-	return /^---\n(?:[^\n]*\n)*?type: pass-countdown-report\n/.test(content.replace(/\r\n/g, '\n')) || content.includes('PRODID:-//Pass Countdown//');
+	const text = content.replace(/\r\n/g, '\n');
+	// The report: its own type in the note's properties, not anywhere in the text.
+	const fm = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(text);
+	if (fm && /^type: pass-countdown-report$/m.test(fm[1])) return true;
+	// The calendar file: a calendar whose own PRODID line names this plugin.
+	return text.startsWith('BEGIN:VCALENDAR') && /^PRODID:-\/\/Pass Countdown\/\//m.test(text);
 }
 
 /** "name (2).md" for n = 2: where an export goes when a note of yours has its name. */

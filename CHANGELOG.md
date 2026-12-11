@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Exporting the report or the calendar file never replaces a note of yours with the same name: the export is saved beside it as *name (2)*.
 - Activations imported from notes before the pass was set up no longer leave the panel stuck: it shows the setup card, and they count once your pass is set. Importing removes the sample first. Removing the sample puts back only the pass it filled in; your look, reminder and export choices stay. Changing any part of the pass in settings while the sample shows removes the sample and starts your own pass from the defaults; changing the currency alone does not count.
 - A pass that cannot break even only because too few uses fit before its deadline says that, instead of *Even using all of them costs more*.
 - **The sample stays a sample.** Recording an activation before your own pass is set up (with the sample loaded, or from the command palette) now removes the sample and asks for your pass first, so a real activation is never filed under the sample or the default pass. Reminders and the Markdown report wait for your own pass, and changing only how numbers look no longer counts as setting it up.

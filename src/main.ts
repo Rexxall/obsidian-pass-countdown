@@ -10,6 +10,8 @@ import {
 	buildMarkdownReport,
 	computeStats,
 	computeValue,
+	isOwnExport,
+	numberedPath,
 	formatMoney,
 	holeStates,
 	toLocalIso,
@@ -289,7 +291,13 @@ export default class PassCountdownPlugin extends Plugin {
 	}
 
 	async writeVaultFile(path: string, content: string): Promise<string> {
-		const target = normalizePath(path);
+		// A note of yours at the export path is never replaced: the export goes next to it, as "name (2)".
+		let target = normalizePath(path);
+		for (let n = 2; ; n++) {
+			const file = this.app.vault.getFileByPath(target);
+			if (!file || isOwnExport(await this.app.vault.read(file))) break;
+			target = numberedPath(normalizePath(path), n);
+		}
 		const folder = target.includes('/') ? target.slice(0, target.lastIndexOf('/')) : '';
 		if (folder && !this.app.vault.getFolderByPath(folder)) await this.app.vault.createFolder(folder);
 		const existing = this.app.vault.getFileByPath(target);

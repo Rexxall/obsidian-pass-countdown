@@ -534,3 +534,15 @@ export function fromLocalInput(input: string, previous: Date | null): Date | nul
 	const sameOffset = candidates.find(d => d.getTimezoneOffset() === previous.getTimezoneOffset());
 	return sameOffset ?? [...candidates].sort((a, b) => Math.abs(a.getTime() - previous.getTime()) - Math.abs(b.getTime() - previous.getTime()))[0];
 }
+
+/** A file this plugin wrote (its report or calendar file), which saving again may replace. */
+export function isOwnExport(content: string): boolean {
+	return /^---\n(?:[^\n]*\n)*?type: pass-countdown-report\n/.test(content.replace(/\r\n/g, '\n')) || content.includes('PRODID:-//Pass Countdown//');
+}
+
+/** "name (2).md" for n = 2: where an export goes when a note of yours has its name. */
+export function numberedPath(path: string, n: number): string {
+	if (n <= 1) return path;
+	const dot = path.lastIndexOf('.');
+	return dot > path.lastIndexOf('/') ? `${path.slice(0, dot)} (${n})${path.slice(dot)}` : `${path} (${n})`;
+}

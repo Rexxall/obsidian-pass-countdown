@@ -21,7 +21,9 @@ import {
 	formatMoney,
 	toLocalIso,
 	definesPass,
-	fromLocalInput
+	fromLocalInput,
+	isOwnExport,
+	numberedPath
 } from '../src/core';
 
 const settings = { ...DEFAULT_SETTINGS, totalUses: 4, passDays: 7, deadline: '2026-12-31T23:59:00+09:00' };
@@ -404,4 +406,15 @@ test('a pass that cannot break even before its deadline says so, not that it nev
 	assert.equal(v.shortOfDeadline, true);
 	const w = computeValue({ ...settings, pricePaid: 30000 }, { total: 20, used: 2, remaining: 18, fitBeforeDeadline: null } as never);
 	assert.equal(w.shortOfDeadline, false);
+});
+
+test('an export never replaces a note of yours with the same name', () => {
+	const report = buildMarkdownReport(data(), new Date('2026-12-11T00:00:00Z'), d => d.toISOString());
+	assert.equal(isOwnExport(report), true);
+	assert.equal(isOwnExport(buildIcs(data(), new Date('2026-12-11T00:00:00Z'))), true);
+	assert.equal(isOwnExport('# My pass notes\nkeep this'), false);
+	assert.equal(numberedPath('Pass/Report.md', 2), 'Pass/Report (2).md');
+	assert.equal(numberedPath('pass.ics', 3), 'pass (3).ics');
+	const main = readFileSync('src/main.ts', 'utf8');
+	assert.match(main, /if \(!file \|\| isOwnExport\(await this\.app\.vault\.read\(file\)\)\) break;/);
 });

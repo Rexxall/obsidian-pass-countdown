@@ -290,7 +290,7 @@ export function buildMarkdownReport(data: PassData, now: Date, formatDate: (date
 		'',
 		`- Used ${stats.used} of ${stats.total}, ${stats.remaining} left.`,
 		stats.deadline ? `- Last activation by ${formatDate(stats.deadline)}.` : '- No deadline set.',
-		...valueReportLines(data.settings, stats),
+		...valueReportLines(data.settings, stats, data.records),
 		'',
 		'| # | Started | Ends | Label | Note |',
 		'| ---: | --- | --- | --- | --- |',
@@ -432,11 +432,20 @@ export interface PassValue {
 }
 
 /** Money view of the set: null until a price is entered. */
-export function computeValue(settings: PassSettings, stats: PassStats): PassValue | null {
+export function computeValue(settings: PassSettings, stats: PassStats, records: PassRecord[] = []): PassValue | null {
 	const price = settings.pricePaid;
 	if (!(price > 0) || stats.total <= 0) return null;
 	const perUse = price / stats.total;
-	const perDay = price / (stats.total * settings.passDays);
+	// Passes already started count with the length they were given, so changing the pass length later only moves the rest.
+	const counted = records.slice(0, Math.min(stats.used, stats.total));
+	let startedDays = 0;
+	for (const record of counted) {
+		const start = parseDate(record.activatedAt);
+		const end = parseDate(record.expiresAt);
+		startedDays += start && end ? Math.max(0, end.getTime() - start.getTime()) / MS_DAY : settings.passDays;
+	}
+	const days = startedDays + (stats.total - counted.length) * settings.passDays;
+	const perDay = days > 0 ? price / days : 0;
 	const expiring = stats.fitBeforeDeadline !== null && stats.fitBeforeDeadline < stats.remaining ? stats.remaining - stats.fitBeforeDeadline : 0;
 	let breakEvenAt: number | null = null;
 	let toBreakEven: number | null = null;
@@ -480,8 +489,8 @@ export function toLocalIso(date: Date): string {
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:00${sign}${pad(offset / 60)}:${pad(offset % 60)}`;
 }
 
-function valueReportLines(settings: PassSettings, stats: PassStats): string[] {
-	const value = computeValue(settings, stats);
+function valueReportLines(settings: PassSettings, stats: PassStats, records: PassRecord[]): string[] {
+	const value = computeValue(settings, stats, records);
 	if (!value) return [];
 	const money = (n: number) => formatMoney(n, settings.currency, 'en');
 	const lines = [`- Paid ${money(settings.pricePaid)}: ${money(value.perUse)} a use, ${money(value.perDay)} a day, ${money(value.leftValue)} still to use.`];
@@ -511,8 +520,17 @@ export function fromLocalInput(input: string, previous: Date | null): Date | nul
 	if (!input) return null;
 	const first = new Date(input);
 	if (!Number.isFinite(first.getTime())) return null;
-	const HOUR = 3_600_000;
-	const candidates = [first, new Date(first.getTime() - HOUR), new Date(first.getTime() + HOUR)].filter(d => toLocalInput(d) === input);
-	if (!previous) return candidates[0] ?? first;
-	return candidates.sort((a, b) => Math.abs(a.getTime() - previous.getTime()) - Math.abs(b.getTime() - previous.getTime()))[0] ?? first;
+	// Every moment within two hours that shows this wall time; quarter hours cover half-hour and 45-minute shifts too.
+	const STEP = 15 * 60_000;
+	const candidates: Date[] = [];
+	for (let k = -8; k <= 8; k++) {
+		const d = new Date(first.getTime() + k * STEP);
+		if (toLocalInput(d) === input && !candidates.some(c => c.getTime() === d.getTime())) candidates.push(d);
+	}
+	if (candidates.length === 0) return first;
+	candidates.sort((a, b) => a.getTime() - b.getTime());
+	if (!previous) return candidates[0];
+	// Stay on the same side of the change as the previous value: same UTC offset first, then the nearest.
+	const sameOffset = candidates.find(d => d.getTimezoneOffset() === previous.getTimezoneOffset());
+	return sameOffset ?? [...candidates].sort((a, b) => Math.abs(a.getTime() - previous.getTime()) - Math.abs(b.getTime() - previous.getTime()))[0];
 }

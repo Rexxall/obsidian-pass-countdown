@@ -161,14 +161,32 @@ export default class PassCountdownPlugin extends Plugin {
 		})();
 	}
 
-	/** Your own pass is set up, or activations of your own were recorded (imported from notes, say). */
+	/** Your own pass is set up. Activations imported before that wait for it. */
 	hasOwnPass(): boolean {
-		return this.data.settings.configured || this.data.records.some(record => !isSample(record));
+		return this.data.settings.configured;
 	}
 
-	/** A fresh install with nothing recorded: the panel asks for the pass instead of showing the example setup. */
+	/** Not set up and not looking at the sample: the panel asks for the pass, also when activations were imported first. */
 	needsSetup(): boolean {
-		return !this.data.settings.configured && this.data.records.length === 0;
+		return !this.data.settings.configured && !this.data.records.some(isSample);
+	}
+
+	/**
+	 * A change to the pass in settings makes it yours. If the sample was showing, its made-up pass and records go
+	 * first, so nothing of the sample stays behind as your pass.
+	 */
+	startOwnPass(): boolean {
+		const s = this.data.settings;
+		if (s.configured) return false;
+		const hadSample = this.data.records.some(isSample);
+		if (hadSample) {
+			this.data.records = this.data.records.filter(record => !isSample(record));
+			const { passName, totalUses, passDays, deadline, pricePaid, singlePrice } = DEFAULT_SETTINGS;
+			Object.assign(s, { passName, totalUses, passDays, deadline, pricePaid, singlePrice });
+			new Notice(tr('Sample removed. The pass is yours to fill in now.', '示例已删除，现在填的是你自己的券。'));
+		}
+		s.configured = true;
+		return hadSample;
 	}
 
 	/** Store the pass from the setup card and start counting. */
@@ -299,6 +317,8 @@ export default class PassCountdownPlugin extends Plugin {
 	async importFromFolder(folderPath: string): Promise<number | null> {
 		const folder = this.app.vault.getFolderByPath(normalizePath(folderPath));
 		if (!folder) return null;
+		// Real activations never sit next to the sample: it goes first, and the panel then asks for your pass.
+		if (this.data.records.some(isSample)) await this.removeSamples(false);
 		const files: TFile[] = [];
 		Vault.recurseChildren(folder, child => { if (child instanceof TFile && child.extension === 'md') files.push(child); });
 		const known = new Set(this.data.records.map(record => record.id));
@@ -397,7 +417,7 @@ class PassCountdownView extends ItemView {
 		this.paceCallout(stack, stats);
 
 		// Price and break-even, only once a price is entered: a punched ticket, one hole per use.
-		const value = computeValue(settings, stats);
+		const value = computeValue(settings, stats, this.plugin.data.records);
 		if (value) valueCard(stack.createDiv({ cls: 'ap-card pc-value' }), settings, stats, value);
 
 		const buttons = stack.createDiv({ cls: 'ap-actions pc-buttons' });
@@ -550,8 +570,8 @@ class RecordModal extends Modal {
 			.addText(text => {
 				text.inputEl.type = 'datetime-local';
 				text.setValue(toLocalInput(when)).onChange(value => {
-					const parsed = new Date(value);
-					if (Number.isFinite(parsed.getTime())) { when = parsed; update(); }
+					const parsed = fromLocalInput(value, when);
+					if (parsed) { when = parsed; update(); }
 				});
 			});
 
@@ -657,7 +677,7 @@ class PassEmbed extends MarkdownRenderChild {
 			if (tight) line.setText(tr(`Only ${stats.fitBeforeDeadline} of ${stats.remaining} can still start before the deadline.`, `剩下 ${stats.remaining} 次，截止前只来得及激活 ${stats.fitBeforeDeadline} 次。`));
 			else if (next) appendDate(line, next, tr('Start the next one by ', '下一张最晚 '), tr('.', ' 激活。'));
 		}
-		const value = computeValue(settings, stats);
+		const value = computeValue(settings, stats, this.plugin.data.records);
 		if (value) lines.createDiv({ cls: 'ap-muted', text: valueLine(settings, value) });
 	}
 }
@@ -784,8 +804,8 @@ class PassCountdownSettingTab extends PluginSettingTab {
 		if (current) input.value = toLocalInput(current);
 		input.addEventListener('change', () => {
 			const parsed = fromLocalInput(input.value, parseDate(s.deadline));
+			this.plugin.startOwnPass();
 			applySetting(s, 'deadline', parsed ? toLocalIso(parsed) : '');
-			s.configured = true;
 			void this.plugin.save();
 		});
 	}
@@ -809,17 +829,26 @@ class PassCountdownSettingTab extends PluginSettingTab {
 	}
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
+		if (definesPass(key)) this.plugin.startOwnPass();
 		applySetting(this.plugin.data.settings, key as SettingKey, value);
-		if (definesPass(key)) this.plugin.data.settings.configured = true;
 		await this.plugin.save();
 	}
 
 	/** Fallback for Obsidian versions before 1.13. */
 	display(): void {
+		this.drawFallback();
+	}
+
+	private drawFallback(): void {
 		const { containerEl } = this;
 		containerEl.empty();
 		const s = this.plugin.data.settings;
-		const set = (key: SettingKey, value: unknown) => { applySetting(s, key, value); if (definesPass(key)) s.configured = true; void this.plugin.save(); };
+		const set = (key: SettingKey, value: unknown) => {
+			const sampleGone = definesPass(key) && this.plugin.startOwnPass();
+			applySetting(s, key, value);
+			void this.plugin.save();
+			if (sampleGone) this.drawFallback();
+		};
 
 		new Setting(containerEl).setName(L.passName()).addText(t => t.setValue(s.passName).onChange(v => set('passName', v)));
 		new Setting(containerEl).setName(L.totalUses()).addText(t => {

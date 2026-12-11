@@ -357,12 +357,44 @@ test('break-even that cannot be reached before the deadline is said to be out of
 	assert.equal(ok?.toBreakEven, 9);
 });
 
-test('own activations (imported from notes) unlock recording, reminders and the report; removing the sample keeps your other settings; currency alone is not a pass', () => {
+test('activations imported before setup wait for your pass; the sample never mixes with them or becomes your pass', () => {
 	const main = readFileSync('src/main.ts', 'utf8');
-	assert.match(main, /return this\.data\.settings\.configured \|\| this\.data\.records\.some\(record => !isSample\(record\)\);/);
+	assert.match(main, /hasOwnPass\(\): boolean \{\n\t\treturn this\.data\.settings\.configured;/);
+	assert.match(main, /return !this\.data\.settings\.configured && !this\.data\.records\.some\(isSample\);/, 'imported records alone still show the setup card');
+	const imp = main.slice(main.indexOf('async importFromFolder'), main.indexOf('async importFromFolder') + 500);
+	assert.match(imp, /if \(this\.data\.records\.some\(isSample\)\) await this\.removeSamples\(false\);/);
+	assert.match(main, /if \(definesPass\(key\)\) this\.plugin\.startOwnPass\(\);\n\t\tapplySetting/);
+	const own = main.slice(main.indexOf('startOwnPass(): boolean'), main.indexOf('startOwnPass(): boolean') + 700);
+	assert.match(own, /records\.filter\(record => !isSample\(record\)\)/);
+	assert.match(own, /DEFAULT_SETTINGS/);
 	assert.doesNotMatch(main, /Object\.assign\(this\.data\.settings, \{ \.\.\.DEFAULT_SETTINGS, configured: false \}\)/);
 	assert.equal(definesPass('currency'), false);
 	assert.equal(definesPass('pricePaid'), true);
+	assert.equal(definesPass('deadlineMode'), true);
+});
+
+test('changing the pass length later does not reprice passes already started', () => {
+	const s = { ...DEFAULT_SETTINGS, totalUses: 2, passDays: 1, pricePaid: 80 };
+	const start = new Date('2026-12-01T00:00:00Z');
+	const started = [{ id: 'a', activatedAt: start.toISOString(), expiresAt: new Date(start.getTime() + 7 * MS_DAY).toISOString(), label: '', note: '', createdAt: start.toISOString() }];
+	const v = computeValue(s, { total: 2, used: 1, remaining: 1, fitBeforeDeadline: 1 } as never, started);
+	assert.equal(v?.perDay, 10); // 80 over 7 + 1 days, not 80 over 2
+	assert.equal(computeValue(s, { total: 2, used: 0, remaining: 2, fitBeforeDeadline: 2 } as never)?.perDay, 40);
+});
+
+test('editing a deadline in the repeated hour stays in that hour by more than half an hour, and with half-hour shifts', () => {
+	const tz = process.env.TZ;
+	try {
+		process.env.TZ = 'America/New_York';
+		assert.equal(fromLocalInput('2026-11-01T01:50', new Date('2026-11-01T01:10:00-05:00'))?.toISOString(), new Date('2026-11-01T01:50:00-05:00').toISOString());
+		assert.equal(fromLocalInput('2026-11-01T01:10', new Date('2026-11-01T01:50:00-04:00'))?.toISOString(), new Date('2026-11-01T01:10:00-04:00').toISOString());
+		process.env.TZ = 'Australia/Lord_Howe';
+		assert.equal(fromLocalInput('2026-04-05T01:41', new Date('2026-04-05T01:40:00+10:30'))?.toISOString(), new Date('2026-04-05T01:41:00+10:30').toISOString());
+		assert.equal(fromLocalInput('2026-04-05T01:41', new Date('2026-04-05T01:40:00+11:00'))?.toISOString(), new Date('2026-04-05T01:41:00+11:00').toISOString());
+	} finally {
+		if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
+	}
+	assert.match(readFileSync('src/main.ts', 'utf8'), /const parsed = fromLocalInput\(value, when\);/, 'the record dialog reads its time the same way');
 });
 
 test('a pass that cannot break even before its deadline says so, not that it never could', () => {

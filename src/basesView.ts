@@ -1,5 +1,5 @@
 import { BasesEntry, BasesPropertyId, BasesView, BasesViewRegistration, Keymap, Plugin, QueryController } from 'obsidian';
-import { byClosest, dateCandidates, elapsed, parseWhen, timeLeft, When } from './countdown';
+import { byClosest, dateCandidates, elapsed, guessWhen, parseWhen, timeLeft, When } from './countdown';
 import { rawValue } from './basesSupport';
 import { dateLocale, tr } from './i18n';
 
@@ -21,7 +21,7 @@ function guessDateProperty(plugin: Plugin, view: BasesView): BasesPropertyId | n
 	if (!entries.length) return null;
 	// Visible columns first, as before; a new base with no columns chosen falls back to every note property.
 	for (const prop of dateCandidates(view.config.getOrder(), view.allProperties ?? [])) {
-		const dated = entries.filter(entry => whenOf(plugin, entry, prop)).length;
+		const dated = entries.filter(entry => guessWhen(rawValue(plugin, entry, prop))).length;
 		if (dated * 2 >= entries.length) return prop;
 	}
 	return null;

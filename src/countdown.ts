@@ -78,3 +78,8 @@ export function dateCandidates<P extends string>(order: readonly P[], all: reado
 	const rest = all.filter(prop => !order.includes(prop) && !prop.startsWith('formula.'));
 	return [...order, ...rest].filter(prop => !prop.startsWith('file.'));
 }
+
+/** For guessing which property holds the date: dates and date text only. A plain number (an ISBN, a page count) is not taken for a timestamp. */
+export function guessWhen(raw: unknown): When | null {
+	return typeof raw === 'number' ? null : parseWhen(raw);
+}

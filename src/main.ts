@@ -24,7 +24,10 @@ import {
 	sortRecords,
 	SAMPLE_PREFIX,
 	isSample,
-	withoutSamples
+	withoutSamples,
+	definesPass,
+	fromLocalInput,
+	toLocalInput
 } from './core';
 import { feedbackUrl, platformName, type FeedbackKind } from './feedback';
 import { dateLocale, isZh, tr } from './i18n';
@@ -71,10 +74,6 @@ function formatDuration(ms: number): string {
 }
 
 /** Value for <input type="datetime-local"> in the user's local time. */
-function toLocalInput(date: Date): string {
-	const pad = (n: number) => String(n).padStart(2, '0');
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 function newId(): string {
 	return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -102,7 +101,7 @@ export default class PassCountdownPlugin extends Plugin {
 		this.addRibbonIcon('ticket', tr('Open pass countdown', '打开通行证倒计时'), () => void this.activateView());
 
 		this.addCommand({ id: 'open', name: tr('Open tracker', '打开倒计时面板'), callback: () => void this.activateView() });
-		this.addCommand({ id: 'record', name: tr('Record an activation', '记录一次激活'), callback: () => new RecordModal(this.app, this).open() });
+		this.addCommand({ id: 'record', name: tr('Record an activation', '记录一次激活'), callback: () => this.openRecord() });
 		this.addCommand({ id: 'export-ics', name: tr('Export reminders (.ics)', '导出提醒（.ics）'), callback: () => void this.exportIcs() });
 		this.addCommand({ id: 'export-report', name: tr('Export Markdown report', '导出 Markdown 报告'), callback: () => void this.exportReport() });
 		this.addCommand({ id: 'import-notes', name: tr('Import activations from notes in a folder', '从文件夹里的笔记导入激活记录'), callback: () => new ImportModal(this.app, this).open() });
@@ -147,6 +146,19 @@ export default class PassCountdownPlugin extends Plugin {
 
 	stats(): PassStats {
 		return computeStats(this.data, new Date());
+	}
+
+	/**
+	 * Record an activation. Before your own pass is set up (looking at the sample, say), there is nothing real to record
+	 * it against: the sample goes and the panel asks for your pass first.
+	 */
+	openRecord() {
+		if (this.data.settings.configured) { new RecordModal(this.app, this).open(); return; }
+		void (async () => {
+			if (this.data.records.some(isSample)) await this.removeSamples(false);
+			await this.activateView();
+			new Notice(tr('Set up your pass first, then record activations.', '先设置你的券，再记录激活。'));
+		})();
 	}
 
 	/** A fresh install with nothing recorded: the panel asks for the pass instead of showing the example setup. */
@@ -204,6 +216,8 @@ export default class PassCountdownPlugin extends Plugin {
 
 	/** Show each due reminder once, while Obsidian is open. */
 	async checkReminders() {
+		// The sample pass reminds nobody; reminders start with your own pass.
+		if (!this.data.settings.configured) return;
 		const due = dueReminders(withoutSamples(this.data), new Date());
 		if (due.length === 0) return;
 		const name = this.data.settings.passName;
@@ -235,11 +249,11 @@ export default class PassCountdownPlugin extends Plugin {
 		await this.save();
 	}
 
-	async removeSamples() {
+	async removeSamples(notify = true) {
 		this.data.records = this.data.records.filter(record => !isSample(record));
 		if (!this.data.settings.configured) Object.assign(this.data.settings, { ...DEFAULT_SETTINGS, configured: false });
 		await this.save();
-		new Notice(tr('Sample removed.', '示例已删除。'));
+		if (notify) new Notice(tr('Sample removed.', '示例已删除。'));
 	}
 
 	async removeRecord(id: string) {
@@ -263,6 +277,10 @@ export default class PassCountdownPlugin extends Plugin {
 	}
 
 	async exportReport() {
+		if (!this.data.settings.configured) {
+			new Notice(tr('Set up your pass first; the report is about your own pass.', '先设置你的券；报告写的是你自己的券。'));
+			return;
+		}
 		const path = await this.writeVaultFile(this.data.settings.reportPath, buildMarkdownReport(withoutSamples(this.data), new Date(), formatDateTime));
 		const file = this.app.vault.getFileByPath(path);
 		if (file) await this.app.workspace.getLeaf(true).openFile(file);
@@ -300,7 +318,17 @@ class PassCountdownView extends ItemView {
 
 	async onOpen() { this.render(); }
 
+	/** Something typed into the setup card that has not been saved yet. */
+	private setupInProgress(): boolean {
+		const card = this.containerEl.querySelector('.pc-setup');
+		if (!card) return false;
+		if (card.contains(activeDocument.activeElement)) return true;
+		return Array.from(card.querySelectorAll<HTMLInputElement>('input.pc-setup-input')).some(input => input.value !== input.defaultValue);
+	}
+
 	render() {
+		// The panel refreshes every minute; a setup card being filled in is left alone until it is saved.
+		if (this.plugin.needsSetup() && this.setupInProgress()) return;
 		const root = this.contentEl;
 		root.empty();
 		root.addClass('pass-countdown', 'ap', 'ap-view');
@@ -366,7 +394,7 @@ class PassCountdownView extends ItemView {
 		const buttons = stack.createDiv({ cls: 'ap-actions pc-buttons' });
 		const recordBtn = buttons.createEl('button', { text: tr('Record activation', '记录激活'), cls: 'mod-cta ap-wide pc-record' });
 		recordBtn.disabled = stats.remaining <= 0;
-		recordBtn.onclick = () => new RecordModal(this.app, this.plugin).open();
+		recordBtn.onclick = () => this.plugin.openRecord();
 		const icsBtn = buttons.createEl('button', { text: tr('Export .ics', '导出 .ics'), attr: { 'aria-label': tr('Export reminders (.ics)', '导出提醒（.ics）') } });
 		icsBtn.onclick = () => void this.plugin.exportIcs();
 
@@ -746,8 +774,8 @@ class PassCountdownSettingTab extends PluginSettingTab {
 		const current = parseDate(s.deadline);
 		if (current) input.value = toLocalInput(current);
 		input.addEventListener('change', () => {
-			const parsed = input.value ? new Date(input.value) : null;
-			applySetting(s, 'deadline', parsed && Number.isFinite(parsed.getTime()) ? toLocalIso(parsed) : '');
+			const parsed = fromLocalInput(input.value, parseDate(s.deadline));
+			applySetting(s, 'deadline', parsed ? toLocalIso(parsed) : '');
 			s.configured = true;
 			void this.plugin.save();
 		});
@@ -773,7 +801,7 @@ class PassCountdownSettingTab extends PluginSettingTab {
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		applySetting(this.plugin.data.settings, key as SettingKey, value);
-		this.plugin.data.settings.configured = true;
+		if (definesPass(key)) this.plugin.data.settings.configured = true;
 		await this.plugin.save();
 	}
 
@@ -782,7 +810,7 @@ class PassCountdownSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 		const s = this.plugin.data.settings;
-		const set = (key: SettingKey, value: unknown) => { applySetting(s, key, value); s.configured = true; void this.plugin.save(); };
+		const set = (key: SettingKey, value: unknown) => { applySetting(s, key, value); if (definesPass(key)) s.configured = true; void this.plugin.save(); };
 
 		new Setting(containerEl).setName(L.passName()).addText(t => t.setValue(s.passName).onChange(v => set('passName', v)));
 		new Setting(containerEl).setName(L.totalUses()).addText(t => {
@@ -935,9 +963,10 @@ function valueCard(card: HTMLElement, settings: PassSettings, stats: PassStats, 
 	const head = card.createDiv({ cls: 'pc-value-head' });
 	head.createDiv({ cls: 'ap-eyebrow pc-value-title', text: tr('Ticket', '票面') });
 	head.createDiv({ cls: 'pc-value-price ap-num', text: money(settings.pricePaid) });
-	const states = holeStates(stats, value);
 	const breakEven = value.breakEvenAt !== null && !value.neverBreaksEven ? value.breakEvenAt - 1 : -1;
-	if (states.length <= 64) {
+	// One state per hole only when the holes are drawn; a big pass is a strip and needs no list of thousands.
+	if (stats.total <= 64) {
+		const states = holeStates(stats, value);
 		const holes = card.createDiv({ cls: 'pc-holes', attr: { role: 'img', 'aria-label': tr(`${stats.used} of ${stats.total} used`, `已用 ${stats.used} / ${stats.total}`) } });
 		states.forEach((state, i) => holes.createSpan({ cls: `pc-hole is-${state}${i === breakEven ? ' is-break-even' : ''}` }));
 	} else {

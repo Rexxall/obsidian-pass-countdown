@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byClosest, dateCandidates, elapsed, parseWhen, timeLeft } from '../src/countdown';
+import { byClosest, dateCandidates, elapsed, parseWhen, timeLeft, guessWhen } from '../src/countdown';
 
 test('dates, times and junk are read as written', () => {
 	assert.deepEqual(parseWhen('2026-11-14'), { date: new Date(2026, 10, 14), allDay: true });
@@ -46,4 +46,10 @@ test('a visible formula column is still tried for the date; hidden ones and file
 	assert.deepEqual(dateCandidates(['file.name', 'formula.due', 'note.status'], ['note.status', 'note.deadline', 'formula.other', 'file.mtime']), ['formula.due', 'note.status', 'note.deadline']);
 	assert.deepEqual(dateCandidates([], ['note.deadline', 'formula.other']), ['note.deadline']);
 	assert.deepEqual(dateCandidates(['note.due']), ['note.due']);
+});
+
+test('guessing the date property ignores plain numbers such as an ISBN; a chosen column still reads timestamps', () => {
+	assert.equal(guessWhen(9780131103627), null);
+	assert.ok(guessWhen('2026-12-20'));
+	assert.ok(parseWhen(1_800_000_000_000), 'a column you chose may hold a timestamp');
 });

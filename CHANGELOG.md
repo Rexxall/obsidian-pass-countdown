@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **The sample stays a sample.** Recording an activation before your own pass is set up (with the sample loaded, or from the command palette) now removes the sample and asks for your pass first, so a real activation is never filed under the sample or the default pass. Reminders and the Markdown report wait for your own pass, and changing only how numbers look no longer counts as setting it up.
+- Editing a deadline that falls in the hour the clock goes back keeps it in the same one of the two hours, instead of moving it an hour earlier.
+- A setup card being filled in is no longer cleared by the panel's once-a-minute refresh.
+- A pass of half a day (0.5) stays half a day after Obsidian restarts.
+- Prices keep their cents: `$19.99` and `$0.04` instead of `$20` and `$0.0`.
+- When the uses that still fit before the deadline cannot reach break-even, the card says it is out of reach instead of counting the uses left to it.
+- Countdown view for Bases: a hidden property holding a plain number (an ISBN, a page count) is no longer taken for a date. 1.7.0's note on this was not exact: visible columns are tried first, and when none of them holds a date for at least half the notes, the notes' other properties are tried.
+- A pass with many uses is drawn as one strip without first building a list of every use.
+- 1.7.0's note on dates was not exact for a Chinese Obsidian: the Markdown report keeps its English labels, with Chinese dates, as before.
+
 ## 1.7.0
 
 - **Set up in the panel.** A new install no longer shows the example povo setup as your own pass (with a warning about 38 of 52). The panel asks for the name, uses, days each and the last day to activate, on a date picker in your local time; the price is optional. Data from any earlier version counts as set up, so there is nothing to fill in again; what does look different is listed in the other entries (dates outside a Chinese Obsidian, the *Active* label in History).

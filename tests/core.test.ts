@@ -19,7 +19,9 @@ import {
 	computeValue,
 	holeStates,
 	formatMoney,
-	toLocalIso
+	toLocalIso,
+	definesPass,
+	fromLocalInput
 } from '../src/core';
 
 const settings = { ...DEFAULT_SETTINGS, totalUses: 4, passDays: 7, deadline: '2026-12-31T23:59:00+09:00' };
@@ -238,7 +240,7 @@ test('value: uses that cannot start before the deadline are counted as expiring,
 
 test('money and local ISO formatting', () => {
 	assert.equal(formatMoney(9800, '¥', 'en'), '¥9,800');
-	assert.equal(formatMoney(2.5, '$', 'en'), '$2.5');
+	assert.equal(formatMoney(2.5, '$', 'en'), '$2.50');
 	assert.equal(formatMoney(-1400, '¥', 'en'), '−¥1,400');
 	const local = new Date(2027, 3, 30, 23, 59);
 	const iso = toLocalIso(local);
@@ -283,4 +285,74 @@ test('every date follows the language of the text around it, in the panel and in
 
 test('one day is "1 day"', () => {
 	assert.match(readFileSync('src/main.ts', 'utf8'), /settings\.passDays === 1 \? 'day' : 'days'/);
+});
+
+// 2026-12-11 review
+test('nothing real is recorded against the sample pass; reminders and the report wait for your own pass', () => {
+	const main = readFileSync('src/main.ts', 'utf8');
+	assert.match(main, /id: 'record', name: tr\('Record an activation', '记录一次激活'\), callback: \(\) => this\.openRecord\(\)/, 'the command goes through openRecord');
+	assert.doesNotMatch(main, /recordBtn\.onclick = \(\) => new RecordModal\(this\.app, this\.plugin\)\.open\(\);/);
+	assert.match(main, /openRecord\(\)/);
+	const check = main.slice(main.indexOf('async checkReminders'), main.indexOf('async checkReminders') + 300);
+	assert.match(check, /if \(!this\.data\.settings\.configured\) return;/);
+	const report = main.slice(main.indexOf('async exportReport'), main.indexOf('async exportReport') + 400);
+	assert.match(report, /if \(!this\.data\.settings\.configured\)/);
+});
+
+test('only settings that describe the pass count as setting it up, not the look of the numbers', () => {
+	assert.equal(definesPass('passName'), true);
+	assert.equal(definesPass('totalUses'), true);
+	assert.equal(definesPass('serifNumbers'), false);
+	assert.equal(definesPass('look'), false);
+	const main = readFileSync('src/main.ts', 'utf8');
+	assert.doesNotMatch(main, /applySetting\(s, key, value\); s\.configured = true;/);
+	assert.doesNotMatch(main, /\n\t\tthis\.plugin\.data\.settings\.configured = true;\n/);
+});
+
+test('editing a deadline in a repeated hour keeps it in the same hour it was in', () => {
+	const tz = process.env.TZ;
+	process.env.TZ = 'America/New_York';
+	try {
+		const previous = new Date('2026-11-01T01:30:00-05:00'); // the second 01:30 that night (EST)
+		const edited = fromLocalInput('2026-11-01T01:31', previous);
+		assert.equal(edited?.toISOString(), new Date('2026-11-01T01:31:00-05:00').toISOString());
+		// An ordinary edit reads the wall time as it is.
+		assert.equal(fromLocalInput('2026-12-01T09:00', previous)?.toISOString(), new Date('2026-12-01T09:00:00-05:00').toISOString());
+		assert.equal(fromLocalInput('', previous), null);
+	} finally {
+		if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
+	}
+});
+
+test('the minute refresh leaves a setup card being filled in alone', () => {
+	const main = readFileSync('src/main.ts', 'utf8');
+	assert.match(main, /if \(this\.plugin\.needsSetup\(\) && this\.setupInProgress\(\)\) return;/);
+});
+
+test('a half-day pass stays half a day after a restart', () => {
+	const loaded = normalizeData({ settings: { ...DEFAULT_SETTINGS, passDays: 0.5 }, records: [] });
+	assert.equal(loaded.settings.passDays, 0.5);
+	assert.equal(normalizeData({ settings: { ...DEFAULT_SETTINGS, passDays: 0 }, records: [] }).settings.passDays, DEFAULT_SETTINGS.passDays);
+	assert.equal(normalizeData({ settings: { ...DEFAULT_SETTINGS, passDays: -2 }, records: [] }).settings.passDays, DEFAULT_SETTINGS.passDays);
+});
+
+test('money keeps its cents: $19.99 is not $20, $0.04 is not $0.0', () => {
+	assert.equal(formatMoney(19.99, '$', 'en'), '$19.99');
+	assert.equal(formatMoney(0.04, '$', 'en'), '$0.04');
+	assert.equal(formatMoney(9800, '¥', 'en'), '¥9,800');
+	assert.equal(formatMoney(2.5, '$', 'en'), '$2.50');
+});
+
+test('a pass with many uses is drawn as a strip without listing every hole', () => {
+	const main = readFileSync('src/main.ts', 'utf8');
+	assert.match(main, /if \(stats\.total <= 64\) \{\n\t\tconst states = holeStates\(stats, value\);/);
+});
+
+test('break-even that cannot be reached before the deadline is said to be out of reach', () => {
+	const s = { ...DEFAULT_SETTINGS, totalUses: 10, passDays: 7, pricePaid: 900, singlePrice: 100 };
+	const v = computeValue(s, { total: 10, used: 0, remaining: 10, fitBeforeDeadline: 1 } as never);
+	assert.equal(v?.neverBreaksEven, true);
+	const ok = computeValue(s, { total: 10, used: 0, remaining: 10, fitBeforeDeadline: 10 } as never);
+	assert.equal(ok?.neverBreaksEven, false);
+	assert.equal(ok?.toBreakEven, 9);
 });

@@ -326,7 +326,8 @@ export function normalizeData(raw: unknown): PassData {
 	if (settings.deadlineMode !== 'finish') settings.deadlineMode = 'activate';
 	if (settings.look !== 'journal') settings.look = 'standard';
 	settings.totalUses = Math.max(1, Math.floor(Number(settings.totalUses) || DEFAULT_SETTINGS.totalUses));
-	settings.passDays = Math.max(1, Number(settings.passDays) || DEFAULT_SETTINGS.passDays);
+	// Any positive length, as the setup card and settings accept (half a day is 0.5).
+	settings.passDays = Number(settings.passDays) > 0 ? Number(settings.passDays) : DEFAULT_SETTINGS.passDays;
 	settings.inAppReminders = settings.inAppReminders !== false;
 	settings.reminderLeadHours = Math.max(0, Number(settings.reminderLeadHours) || 0) || DEFAULT_SETTINGS.reminderLeadHours;
 	settings.pricePaid = Math.max(0, Number(settings.pricePaid) || 0);
@@ -442,7 +443,9 @@ export function computeValue(settings: PassSettings, stats: PassStats): PassValu
 	if (settings.singlePrice > 0) {
 		// A tiny tolerance so 10 000 / 1 000 breaks even at the 10th use, not the 11th.
 		breakEvenAt = Math.max(1, Math.ceil(price / settings.singlePrice - 1e-9));
-		neverBreaksEven = breakEvenAt > stats.total;
+		// Out of reach also when the uses that still fit before the deadline stop short of it.
+		const reachable = stats.used + (stats.fitBeforeDeadline ?? stats.remaining);
+		neverBreaksEven = breakEvenAt > Math.min(stats.total, reachable);
 		toBreakEven = Math.max(breakEvenAt - stats.used, 0);
 		saved = stats.used * settings.singlePrice - price;
 	}
@@ -459,7 +462,8 @@ export function holeStates(stats: PassStats, value: PassValue | null): HoleState
 
 /** A whole amount with grouping, or one decimal below 10, after the currency symbol. */
 export function formatMoney(amount: number, currency: string, locale?: string): string {
-	const digits = Math.abs(amount) < 10 && Math.round(amount) !== amount ? 1 : 0;
+	// Whole amounts as they are (¥9,800); anything with cents to the cent ($19.99, $0.04), never rounded away.
+	const digits = Math.round(amount * 100) % 100 === 0 ? 0 : 2;
 	const text = Math.abs(amount).toLocaleString(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 	return `${amount < 0 ? '−' : ''}${currency}${text}`;
 }
@@ -480,4 +484,30 @@ function valueReportLines(settings: PassSettings, stats: PassStats): string[] {
 	if (value.breakEvenAt !== null) lines.push(value.neverBreaksEven ? '- Does not break even against the single price.' : `- Breaks even at use ${value.breakEvenAt}${value.toBreakEven ? ` (${value.toBreakEven} more)` : ''}.`);
 	if (value.expiring > 0) lines.push(`- ${value.expiring} would expire unused before the deadline (${money(value.expiringValue)}).`);
 	return lines;
+}
+
+/** Settings that describe the pass itself; changing one of them counts as setting the pass up. Looks do not. */
+const PASS_KEYS = new Set(['passName', 'totalUses', 'passDays', 'deadline', 'deadlineMode', 'pricePaid', 'singlePrice', 'currency']);
+export function definesPass(key: string): boolean {
+	return PASS_KEYS.has(key);
+}
+
+/** "YYYY-MM-DDTHH:MM" in this computer's time zone, as a date-time field shows it. */
+export function toLocalInput(date: Date): string {
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/**
+ * The moment a date-time field means. Where the clock goes back the same wall time happens twice; of those the one
+ * closest to the previous value is kept, so editing a deadline in that hour does not move it an hour.
+ */
+export function fromLocalInput(input: string, previous: Date | null): Date | null {
+	if (!input) return null;
+	const first = new Date(input);
+	if (!Number.isFinite(first.getTime())) return null;
+	const HOUR = 3_600_000;
+	const candidates = [first, new Date(first.getTime() - HOUR), new Date(first.getTime() + HOUR)].filter(d => toLocalInput(d) === input);
+	if (!previous) return candidates[0] ?? first;
+	return candidates.sort((a, b) => Math.abs(a.getTime() - previous.getTime()) - Math.abs(b.getTime() - previous.getTime()))[0] ?? first;
 }

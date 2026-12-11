@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.7.1
 
 - Exporting the report or the calendar file never replaces a note of yours with the same name (it is recognised only by the report's own `type` property or the calendar's own PRODID line): the export is saved beside it as *name (2)*.
 - Recording an activation while the sample shows removes the sample first, also when your own pass is already set up, so counts and money only include real activations. An activation imported from a note named `sample-…` stays a real one.

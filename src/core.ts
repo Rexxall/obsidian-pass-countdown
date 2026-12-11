@@ -425,6 +425,8 @@ export interface PassValue {
 	toBreakEven: number | null;
 	/** True when even using every pass would not reach the single-price total. */
 	neverBreaksEven: boolean;
+	/** Out of reach only because too few uses fit before the deadline. */
+	shortOfDeadline: boolean;
 	/** Single price × uses so far − price paid: positive once the set has paid off. */
 	saved: number | null;
 }
@@ -439,6 +441,7 @@ export function computeValue(settings: PassSettings, stats: PassStats): PassValu
 	let breakEvenAt: number | null = null;
 	let toBreakEven: number | null = null;
 	let neverBreaksEven = false;
+	let shortOfDeadline = false;
 	let saved: number | null = null;
 	if (settings.singlePrice > 0) {
 		// A tiny tolerance so 10 000 / 1 000 breaks even at the 10th use, not the 11th.
@@ -446,10 +449,11 @@ export function computeValue(settings: PassSettings, stats: PassStats): PassValu
 		// Out of reach also when the uses that still fit before the deadline stop short of it.
 		const reachable = stats.used + (stats.fitBeforeDeadline ?? stats.remaining);
 		neverBreaksEven = breakEvenAt > Math.min(stats.total, reachable);
+		shortOfDeadline = neverBreaksEven && breakEvenAt <= stats.total;
 		toBreakEven = Math.max(breakEvenAt - stats.used, 0);
 		saved = stats.used * settings.singlePrice - price;
 	}
-	return { perUse, perDay, leftValue: stats.remaining * perUse, expiring, expiringValue: expiring * perUse, breakEvenAt, toBreakEven, neverBreaksEven, saved };
+	return { perUse, perDay, leftValue: stats.remaining * perUse, expiring, expiringValue: expiring * perUse, breakEvenAt, toBreakEven, neverBreaksEven, shortOfDeadline, saved };
 }
 
 export type HoleState = 'used' | 'left' | 'expiring';
@@ -481,13 +485,14 @@ function valueReportLines(settings: PassSettings, stats: PassStats): string[] {
 	if (!value) return [];
 	const money = (n: number) => formatMoney(n, settings.currency, 'en');
 	const lines = [`- Paid ${money(settings.pricePaid)}: ${money(value.perUse)} a use, ${money(value.perDay)} a day, ${money(value.leftValue)} still to use.`];
-	if (value.breakEvenAt !== null) lines.push(value.neverBreaksEven ? '- Does not break even against the single price.' : `- Breaks even at use ${value.breakEvenAt}${value.toBreakEven ? ` (${value.toBreakEven} more)` : ''}.`);
+	if (value.breakEvenAt !== null) lines.push(value.neverBreaksEven ? (value.shortOfDeadline ? '- Does not break even: too few uses fit before the deadline.' : '- Does not break even against the single price.') : `- Breaks even at use ${value.breakEvenAt}${value.toBreakEven ? ` (${value.toBreakEven} more)` : ''}.`);
 	if (value.expiring > 0) lines.push(`- ${value.expiring} would expire unused before the deadline (${money(value.expiringValue)}).`);
 	return lines;
 }
 
 /** Settings that describe the pass itself; changing one of them counts as setting the pass up. Looks do not. */
-const PASS_KEYS = new Set(['passName', 'totalUses', 'passDays', 'deadline', 'deadlineMode', 'pricePaid', 'singlePrice', 'currency']);
+// Currency is how prices are shown, not the pass: changing it alone does not make the sample your pass.
+const PASS_KEYS = new Set(['passName', 'totalUses', 'passDays', 'deadline', 'deadlineMode', 'pricePaid', 'singlePrice']);
 export function definesPass(key: string): boolean {
 	return PASS_KEYS.has(key);
 }

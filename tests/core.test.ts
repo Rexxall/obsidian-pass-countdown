@@ -294,9 +294,9 @@ test('nothing real is recorded against the sample pass; reminders and the report
 	assert.doesNotMatch(main, /recordBtn\.onclick = \(\) => new RecordModal\(this\.app, this\.plugin\)\.open\(\);/);
 	assert.match(main, /openRecord\(\)/);
 	const check = main.slice(main.indexOf('async checkReminders'), main.indexOf('async checkReminders') + 300);
-	assert.match(check, /if \(!this\.data\.settings\.configured\) return;/);
+	assert.match(check, /if \(!this\.hasOwnPass\(\)\) return;/);
 	const report = main.slice(main.indexOf('async exportReport'), main.indexOf('async exportReport') + 400);
-	assert.match(report, /if \(!this\.data\.settings\.configured\)/);
+	assert.match(report, /if \(!this\.hasOwnPass\(\)\)/);
 });
 
 test('only settings that describe the pass count as setting it up, not the look of the numbers', () => {
@@ -355,4 +355,21 @@ test('break-even that cannot be reached before the deadline is said to be out of
 	const ok = computeValue(s, { total: 10, used: 0, remaining: 10, fitBeforeDeadline: 10 } as never);
 	assert.equal(ok?.neverBreaksEven, false);
 	assert.equal(ok?.toBreakEven, 9);
+});
+
+test('own activations (imported from notes) unlock recording, reminders and the report; removing the sample keeps your other settings; currency alone is not a pass', () => {
+	const main = readFileSync('src/main.ts', 'utf8');
+	assert.match(main, /return this\.data\.settings\.configured \|\| this\.data\.records\.some\(record => !isSample\(record\)\);/);
+	assert.doesNotMatch(main, /Object\.assign\(this\.data\.settings, \{ \.\.\.DEFAULT_SETTINGS, configured: false \}\)/);
+	assert.equal(definesPass('currency'), false);
+	assert.equal(definesPass('pricePaid'), true);
+});
+
+test('a pass that cannot break even before its deadline says so, not that it never could', () => {
+	const settings = { ...DEFAULT_SETTINGS, totalUses: 20, pricePaid: 10000, singlePrice: 1000 };
+	const v = computeValue(settings, { total: 20, used: 2, remaining: 18, fitBeforeDeadline: 3 } as never);
+	assert.equal(v.neverBreaksEven, true);
+	assert.equal(v.shortOfDeadline, true);
+	const w = computeValue({ ...settings, pricePaid: 30000 }, { total: 20, used: 2, remaining: 18, fitBeforeDeadline: null } as never);
+	assert.equal(w.shortOfDeadline, false);
 });

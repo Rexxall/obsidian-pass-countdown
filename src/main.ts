@@ -153,12 +153,17 @@ export default class PassCountdownPlugin extends Plugin {
 	 * it against: the sample goes and the panel asks for your pass first.
 	 */
 	openRecord() {
-		if (this.data.settings.configured) { new RecordModal(this.app, this).open(); return; }
+		if (this.hasOwnPass()) { new RecordModal(this.app, this).open(); return; }
 		void (async () => {
 			if (this.data.records.some(isSample)) await this.removeSamples(false);
 			await this.activateView();
 			new Notice(tr('Set up your pass first, then record activations.', '先设置你的券，再记录激活。'));
 		})();
+	}
+
+	/** Your own pass is set up, or activations of your own were recorded (imported from notes, say). */
+	hasOwnPass(): boolean {
+		return this.data.settings.configured || this.data.records.some(record => !isSample(record));
 	}
 
 	/** A fresh install with nothing recorded: the panel asks for the pass instead of showing the example setup. */
@@ -217,7 +222,7 @@ export default class PassCountdownPlugin extends Plugin {
 	/** Show each due reminder once, while Obsidian is open. */
 	async checkReminders() {
 		// The sample pass reminds nobody; reminders start with your own pass.
-		if (!this.data.settings.configured) return;
+		if (!this.hasOwnPass()) return;
 		const due = dueReminders(withoutSamples(this.data), new Date());
 		if (due.length === 0) return;
 		const name = this.data.settings.passName;
@@ -251,7 +256,11 @@ export default class PassCountdownPlugin extends Plugin {
 
 	async removeSamples(notify = true) {
 		this.data.records = this.data.records.filter(record => !isSample(record));
-		if (!this.data.settings.configured) Object.assign(this.data.settings, { ...DEFAULT_SETTINGS, configured: false });
+		// Only what the sample filled in goes back; your look, reminder and export choices stay.
+		if (!this.data.settings.configured) {
+			const { passName, totalUses, passDays, deadline, pricePaid, singlePrice } = DEFAULT_SETTINGS;
+			Object.assign(this.data.settings, { passName, totalUses, passDays, deadline, pricePaid, singlePrice });
+		}
 		await this.save();
 		if (notify) new Notice(tr('Sample removed.', '示例已删除。'));
 	}
@@ -277,7 +286,7 @@ export default class PassCountdownPlugin extends Plugin {
 	}
 
 	async exportReport() {
-		if (!this.data.settings.configured) {
+		if (!this.hasOwnPass()) {
 			new Notice(tr('Set up your pass first; the report is about your own pass.', '先设置你的券；报告写的是你自己的券。'));
 			return;
 		}
@@ -979,7 +988,9 @@ function valueCard(card: HTMLElement, settings: PassSettings, stats: PassStats, 
 		if (breakEven >= 0) strip.createDiv({ cls: 'pc-strip-mark' }).setCssProps({ '--pc-at': share(breakEven + 0.5) });
 	}
 	card.createDiv({ cls: 'pc-value-line', text: valueLine(settings, value) });
-	if (value.neverBreaksEven) card.createDiv({ cls: 'ap-cap', text: tr('Even using all of them costs more than paying each time.', '就算全部用完，也比每次单买贵。') });
+	if (value.neverBreaksEven) card.createDiv({ cls: 'ap-cap', text: value.shortOfDeadline
+		? tr('Not enough uses fit before the deadline to beat paying each time.', '截止前用不到回本的次数，比每次单买贵。')
+		: tr('Even using all of them costs more than paying each time.', '就算全部用完，也比每次单买贵。') });
 	if (value.expiring > 0) card.createDiv({ cls: 'pc-value-warn', text: tr(`${value.expiring} would expire unused, ${money(value.expiringValue)} of the price.`, `截止前用不完 ${value.expiring} 次，${money(value.expiringValue)} 会作废。`) });
 	else card.createDiv({ cls: 'ap-cap', text: tr(`${money(value.leftValue)} of the price still to use`, `还有 ${money(value.leftValue)} 没用`) });
 }

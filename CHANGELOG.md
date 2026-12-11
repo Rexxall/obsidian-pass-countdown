@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Activations imported from notes before the pass was set up can be recorded, reminded and reported on like any others. Removing the sample puts back only the pass it filled in; your look, reminder and export choices stay. Changing the currency alone no longer turns the sample pass into yours.
+- A pass that cannot break even only because too few uses fit before its deadline says that, instead of *Even using all of them costs more*.
 - **The sample stays a sample.** Recording an activation before your own pass is set up (with the sample loaded, or from the command palette) now removes the sample and asks for your pass first, so a real activation is never filed under the sample or the default pass. Reminders and the Markdown report wait for your own pass, and changing only how numbers look no longer counts as setting it up.
 - Editing a deadline that falls in the hour the clock goes back keeps it in the same one of the two hours, instead of moving it an hour earlier.
 - A setup card being filled in is no longer cleared by the panel's once-a-minute refresh.

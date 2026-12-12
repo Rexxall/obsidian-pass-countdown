@@ -5,6 +5,8 @@
   <img src="assets/readme/hero-ja-light.png" width="100%" alt="Pass Countdown：回数券を、一日も無駄にしない。52 回中残り 45 回の券に、パネルが印刷されている。使用中の券なし、「Getting tight」の警告、使用済み・元が取れる回・期限切れになる回に分かれた穴あきのチケットカード。">
 </picture>
 
+<p align="center">1 回ごとに使える日数が決まっていて、どれも期限日までに使い始める必要がある券に向いています。たとえばプリペイドのデータ通信パス、鉄道の周遊パス、お試し期間です。</p>
+
 <p align="center"><a href="https://community.obsidian.md/plugins/pass-countdown"><b>Obsidian からインストール</b></a> · <a href="https://rexxall.github.io/#pass-countdown">使い方を見る</a></p>
 
 <picture>
@@ -22,15 +24,23 @@
 
 **動作環境** Obsidian <!-- DOCS-SYNC:START min -->1.10<!-- DOCS-SYNC:END --> 以降。デスクトップとモバイルに対応しています。**費用** 無料です。アカウントやキーは不要で、ネットワーク通信は行いません。**画面の言語** 英語と中国語です。Obsidian を日本語で使っている場合は英語で表示され、日付も英語の書き方になります。
 
-うまく動かないときは、[AI アシスタントに貼る確認用プロンプト](docs/troubleshooting.ja.md)を使うか、プラグイン設定の最後にある **「Report a problem」** から報告してください。
+## その他
 
-## AI エージェントから使う
+<details>
+<summary><b>AI エージェントから使う</b></summary>
 
 [`skills/pass-countdown/`](skills/pass-countdown/) に、エージェントから使えるコマンドとファイル形式をまとめています。
 このフォルダーを Claude Code の `~/.claude/skills/` または Codex の `~/.codex/skills/` にコピーしてください。
 Obsidian デスクトップ版の「設定 → 一般」でコマンドラインインターフェースを有効にしてください。
 
-## その他
+</details>
+
+<details>
+<summary><b>うまく動かないときは</b></summary>
+
+うまく動かないときは、[AI アシスタントに貼る確認用プロンプト](docs/troubleshooting.ja.md)を使うか、プラグイン設定の最後にある **「Report a problem」** から報告してください。
+
+</details>
 
 <details>
 <summary><b>初回の使い方</b></summary>

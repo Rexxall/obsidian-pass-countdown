@@ -5,6 +5,8 @@
   <img src="assets/readme/hero-zh-light.png" width="100%" alt="Pass Countdown：多次券，一天也不浪费。一张还剩 45/52 次的票，票面印着面板：当前没有生效的券、“Getting tight”提醒，以及打了孔的票卡，分出已用、回本和会过期的格子。">
 </picture>
 
+<p align="center">适合每张能用固定几天、而且都得在最晚激活日之前开始用的套票：预付流量包、周游券（铁路通票）、试用期。</p>
+
 <p align="center"><a href="https://community.obsidian.md/plugins/pass-countdown"><b>在 Obsidian 里安装</b></a> · <a href="https://rexxall.github.io/#pass-countdown">看它怎么用</a></p>
 
 <picture>
@@ -22,15 +24,23 @@
 
 **需要** Obsidian <!-- DOCS-SYNC:START min -->1.10<!-- DOCS-SYNC:END --> 或更高，电脑和手机都能用。**花费** 为零：不要账号、不要密钥、不联网。
 
-遇到问题？[复制一段排查提示词](docs/troubleshooting.zh-CN.md) 给你的 AI 助手，或者点插件设置最下面的 **报告问题** 。
+## 其余内容
 
-## 让你的 AI agent 调用
+<details>
+<summary><b>让你的 AI agent 调用</b></summary>
 
 [`skills/pass-countdown/`](skills/pass-countdown/) 说明了 agent 可以调用的命令和读写的文件格式。
 把这个文件夹复制到 Claude Code 的 `~/.claude/skills/` 或 Codex 的 `~/.codex/skills/`。
 在 Obsidian 桌面版的「设置 → 通用」中启用命令行界面。
 
-## 其余内容
+</details>
+
+<details>
+<summary><b>遇到问题？</b></summary>
+
+遇到问题？[复制一段排查提示词](docs/troubleshooting.zh-CN.md) 给你的 AI 助手，或者点插件设置最下面的 **报告问题** 。
+
+</details>
 
 <details>
 <summary><b>第一次使用的完整步骤</b></summary>

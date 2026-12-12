@@ -272,12 +272,12 @@ export default class PassCountdownPlugin extends Plugin {
 			Object.assign(this.data.settings, { passName: tr('Sample 7-day pass', '示例：7 日乘车券'), totalUses: 20, passDays: 7, deadline: toLocalIso(new Date(Date.now() + 150 * MS_DAY)), pricePaid: 9800, singlePrice: 1200 });
 			for (let i = 6; i >= 1; i--) {
 				const begin = new Date(Date.now() - (2 + 7 * i) * MS_DAY);
-				this.data.records.push({ id: `${SAMPLE_PREFIX}${begin.getTime()}`, activatedAt: begin.toISOString(), expiresAt: new Date(begin.getTime() + 7 * MS_DAY).toISOString(), label: tr('Sample', '示例'), note: '', createdAt: new Date().toISOString() });
+				this.data.records.push({ id: `${SAMPLE_PREFIX}${begin.getTime()}`, sample: true, activatedAt: begin.toISOString(), expiresAt: new Date(begin.getTime() + 7 * MS_DAY).toISOString(), label: tr('Sample', '示例'), note: '', createdAt: new Date().toISOString() });
 			}
 		}
 		const start = new Date(Date.now() - 2 * MS_DAY);
 		const end = new Date(start.getTime() + this.data.settings.passDays * MS_DAY);
-		this.data.records.push({ id: `${SAMPLE_PREFIX}${start.getTime()}`, activatedAt: start.toISOString(), expiresAt: end.toISOString(), label: tr('Sample', '示例'), note: tr('Sample record, remove it any time', '示例记录，随时可删'), createdAt: new Date().toISOString() });
+		this.data.records.push({ id: `${SAMPLE_PREFIX}${start.getTime()}`, sample: true, activatedAt: start.toISOString(), expiresAt: end.toISOString(), label: tr('Sample', '示例'), note: tr('Sample record, remove it any time', '示例记录，随时可删'), createdAt: new Date().toISOString() });
 		await this.save();
 	}
 

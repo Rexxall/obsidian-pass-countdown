@@ -31,11 +31,26 @@ export type Look = 'standard' | 'journal';
 
 export type DeadlineMode = 'activate' | 'finish';
 
-/** Sample records carry this ID prefix; they are never exported or reminded about. */
+/** Older folder imports could also carry this prefix. */
 export const SAMPLE_PREFIX = 'sample-';
 
-export function isSample(record: { id: string }): boolean {
-	return record.id.startsWith(SAMPLE_PREFIX);
+export function isSample(record: PassRecord): boolean {
+	if (!record.id.startsWith(SAMPLE_PREFIX)) return false;
+	if (record.sample === true) return true;
+
+	// Unmarked samples must match the old generator. Folder imports used the start as createdAt.
+	const start = Date.parse(record.activatedAt);
+	if (record.id !== `${SAMPLE_PREFIX}${start}` || (record.label !== 'Sample' && record.label !== '示例')) return false;
+	// The old generator read the clock again for createdAt after computing the start.
+	const elapsed = Date.parse(record.createdAt) - start;
+	const age = Math.floor(elapsed / MS_DAY);
+	const lag = elapsed - age * MS_DAY;
+	if (lag < 0 || lag >= MS_MINUTE) return false;
+	if (age === 2) {
+		return record.note === (record.label === 'Sample' ? 'Sample record, remove it any time' : '示例记录，随时可删');
+	}
+	// The six earlier uses started at weekly intervals and had no note.
+	return [9, 16, 23, 30, 37, 44].includes(age) && record.note === '' && Date.parse(record.expiresAt) - start === 7 * MS_DAY;
 }
 
 /** The data without sample records, for exports and reminders. */
@@ -45,6 +60,7 @@ export function withoutSamples(data: PassData): PassData {
 
 export interface PassRecord {
 	id: string;
+	sample?: true;
 	activatedAt: string; // ISO
 	expiresAt: string; // ISO
 	label: string; // short tag, e.g. last characters of a code; never the full code
@@ -301,6 +317,7 @@ export function buildMarkdownReport(data: PassData, now: Date, formatDate: (date
 
 interface LegacyRecord {
 	id?: string;
+	sample?: boolean;
 	activatedAt?: string;
 	expiresAt?: string;
 	label?: string;
@@ -338,6 +355,7 @@ export function normalizeData(raw: unknown): PassData {
 			.filter(r => !!r && typeof r.id === 'string' && !!parseDate(r.activatedAt) && !!parseDate(r.expiresAt))
 			.map(r => ({
 				id: r.id as string,
+				...(r.sample === true ? { sample: true as const } : {}),
 				activatedAt: r.activatedAt as string,
 				expiresAt: r.expiresAt as string,
 				label: r.label ?? r.codeFragment ?? '',

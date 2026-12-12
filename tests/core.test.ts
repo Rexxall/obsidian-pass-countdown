@@ -23,6 +23,8 @@ import {
 	definesPass,
 	fromLocalInput,
 	isOwnExport,
+	isSample,
+	withoutSamples,
 	numberedPath
 } from '../src/core';
 
@@ -417,6 +419,44 @@ test('an export never replaces a note of yours with the same name', () => {
 	assert.equal(numberedPath('pass.ics', 3), 'pass (3).ics');
 	const main = readFileSync('src/main.ts', 'utf8');
 	assert.match(main, /if \(!file \|\| isOwnExport\(await this\.app\.vault\.read\(file\)\)\) break;/);
+});
+
+test('legacy sample- imports survive reload and sample removal', () => {
+	const start = new Date('2026-12-01T00:00:00Z');
+	// Older folder imports kept the basename or activation_id verbatim.
+	const imported = createRecord(settings, start, '', '', start, 'sample-01');
+	const timestampId = { ...imported, id: `sample-${start.getTime()}` };
+	const ambiguous = { ...timestampId, label: 'Sample', note: 'Sample record, remove it any time' };
+	const edited = { ...ambiguous, createdAt: '2026-12-03T00:00:00.000Z', note: 'My trip' };
+	for (const record of [imported, timestampId, ambiguous, edited]) {
+		const loaded = normalizeData(data([record]));
+		assert.equal(loaded.records.some(isSample), false, record.id);
+		assert.deepEqual(withoutSamples(loaded).records, [record]);
+	}
+});
+
+test('legacy samples allow a 3 ms delay but less than one minute', () => {
+	const start = new Date('2026-12-01T00:00:00Z');
+	for (const days of [2, 9, 16, 23, 30, 37, 44]) {
+		const note = days === 2 ? '示例记录，随时可删' : '';
+		for (const [lag, expected] of [[3, true], [59_999, true], [60_000, false], [-1, false]] as const) {
+			const created = new Date(start.getTime() + days * MS_DAY + lag);
+			const record = createRecord(settings, start, '示例', note, created, `sample-${start.getTime()}`);
+			assert.equal(isSample(record), expected, `${days} days, lag ${lag} ms`);
+		}
+	}
+});
+
+test('sample cleanup keeps real records beside generated samples after reload', () => {
+	const start = new Date('2026-12-01T00:00:00Z');
+	const real = createRecord(settings, start, '', '', start, 'sample-01');
+	const demo = createRecord(settings, start, '示例', '示例记录，随时可删', new Date('2026-12-03T00:00:00Z'), `sample-${start.getTime()}`);
+	const earlier = new Date(start.getTime() - 7 * MS_DAY);
+	const history = createRecord(settings, earlier, 'Sample', '', new Date(demo.createdAt), `sample-${earlier.getTime()}`);
+	const marked = { ...demo, sample: true as const, id: 'sample-123', label: 'Edited' };
+	const loaded = normalizeData(data([real, demo, history, marked]));
+	assert.deepEqual(loaded.records[3], marked);
+	assert.deepEqual(loaded.records.filter(record => !isSample(record)), [real]);
 });
 
 test('final review: the sample goes before a real activation; exports are recognised by their own markers only; a note named sample- stays real', () => {

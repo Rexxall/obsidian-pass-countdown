@@ -5,8 +5,6 @@
   <img src="assets/readme/hero-light.png" width="100%" alt="Pass Countdown: use every day of a multi-use pass. A ticket for a pass with 45 of 52 uses left, with the panel printed on it: no active pass, a Getting tight warning, and the punched ticket card with used, break-even and would-expire holes.">
 </picture>
 
-<h3 align="center">52 seven-day passes and a deadline. When is the latest you can start the next one and still use them all?</h3>
-
 <p align="center">For bundles where each use runs for a fixed number of days and all of them must be started by a set date: prepaid data passes, rail passes, trial periods.</p>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/pass-countdown"><b>Install from Obsidian</b></a> · <a href="https://rexxall.github.io/#pass-countdown">See how it works</a></p>

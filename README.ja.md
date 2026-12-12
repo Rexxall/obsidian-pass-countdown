@@ -5,7 +5,7 @@
   <img src="assets/readme/hero-ja-light.png" width="100%" alt="Pass Countdown：回数券を、一日も無駄にしない。52 回中残り 45 回の券に、パネルが印刷されている。使用中の券なし、「Getting tight」の警告、使用済み・元が取れる回・期限切れになる回に分かれた穴あきのチケットカード。">
 </picture>
 
-<p align="center">1 回ごとに使える日数が決まっていて、どれも期限日までに使い始める必要がある券に向いています。たとえばプリペイドのデータ通信パス、鉄道の周遊パス、お試し期間です。</p>
+<p align="center">1 回ごとに利用日数が決まっていて、期限までに使い始める必要があるパスやサービスに向いています。たとえばプリペイドのデータ通信パス、鉄道の周遊パス、お試し期間などです。</p>
 
 <p align="center"><a href="https://community.obsidian.md/plugins/pass-countdown"><b>Obsidian からインストール</b></a> · <a href="https://rexxall.github.io/#pass-countdown">使い方を見る</a></p>
 

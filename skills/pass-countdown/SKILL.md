@@ -65,7 +65,7 @@ The optional `start` property supplies a start date for progress. `showPast` con
 
 ## Safety
 
-Confirm the target before writing notes, importing a folder or recording a use. Each export replaces the entire file at its configured path without a prompt. Check that path for user content first. Keep personal notes outside generated reports, leave plugin `data.json` and credentials alone, and never delete a user's note to correct an import.
+Confirm the target before writing notes, importing a folder or recording a use. Each export replaces its own earlier export at the configured path without a prompt. If a note the user wrote already has that name, the export is saved next to it as `name (2)` (or the next free number) instead; read the saved path from the notice or the opened tab. Keep personal notes outside generated reports, leave plugin `data.json` and credentials alone, and never delete a user's note to correct an import.
 
 ## Check it worked
 

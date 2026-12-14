@@ -767,7 +767,7 @@ class PassCountdownSettingTab extends PluginSettingTab {
 	getSettingDefinitions(): SettingDefinitionItem<SettingKey>[] {
 		this.watchGroups();
 		return [
-			{ name: L.passName(), control: { type: 'text', key: 'passName', placeholder: DEFAULT_SETTINGS.passName } },
+			{ name: L.passName(), render: setting => this.renderPassName(setting) },
 			{ name: L.totalUses(), control: { type: 'number', key: 'totalUses', min: 1, step: 1, validate: v => (Number.isInteger(v) && v > 0 ? undefined : L.wholeNumber()) } },
 			{ name: L.passDays(), desc: L.passDaysDesc(), control: { type: 'number', key: 'passDays', min: 1, step: 'any', validate: v => (v > 0 ? undefined : L.aboveZero()) } },
 			{ name: L.deadline(), desc: L.deadlineDesc(), aliases: ['expiry', 'last activation', '截止'], render: setting => this.renderDeadline(setting) },
@@ -808,6 +808,14 @@ class PassCountdownSettingTab extends PluginSettingTab {
 			},
 			{ name: L.feedback(), aliases: ['feedback', 'bug', 'issue', '问题', '建议'], render: setting => this.renderFeedback(setting) }
 		];
+	}
+
+	/** The name gets a wider field than the numbers, so a usual name shows in full. */
+	private renderPassName(setting: Setting): void {
+		setting.setName(L.passName()).addText(t => {
+			t.inputEl.addClass('pc-name-input');
+			t.setPlaceholder(DEFAULT_SETTINGS.passName).setValue(this.plugin.data.settings.passName).onChange(v => { void this.setControlValue('passName', v); });
+		});
 	}
 
 	/** Deadline as a date-and-time picker in local time, stored with the local offset. */
@@ -865,7 +873,10 @@ class PassCountdownSettingTab extends PluginSettingTab {
 			if (sampleGone) this.drawFallback();
 		};
 
-		new Setting(containerEl).setName(L.passName()).addText(t => t.setValue(s.passName).onChange(v => set('passName', v)));
+		new Setting(containerEl).setName(L.passName()).addText(t => {
+			t.inputEl.addClass('pc-name-input');
+			t.setValue(s.passName).onChange(v => set('passName', v));
+		});
 		new Setting(containerEl).setName(L.totalUses()).addText(t => {
 			t.inputEl.type = 'number';
 			t.setValue(String(s.totalUses)).onChange(v => set('totalUses', Number(v)));

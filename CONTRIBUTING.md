@@ -9,6 +9,8 @@ npm test        # bundles tests/core.test.ts with esbuild and runs it
 
 The tests cover the logic in `src/core.ts`: end times, pace, overlap, `.ics`, report escaping, import, editing, reminders and migration. `styles.css` is generated: edit `styles/plugin.css`, run `npm run styles` and commit both. Versions are in [CHANGELOG.md](CHANGELOG.md).
 
+[AGENTS.md](AGENTS.md) lists the constraints a change must keep (mobile, data, startup, interface).
+
 The README promises that the plugin works offline and keeps everything in the vault (*Where your data goes*). Open an issue first for any change that would alter that.
 
 CI runs lint, tests and a build on Node 20 and 22 for every push to `main` and every pull request, and fails if the build changes the committed `styles.css` or `manifest.json`. Pushing a version tag such as `1.4.1` runs the release workflow: it checks the tag against `manifest.json`, `package.json`, `package-lock.json` and `versions.json`, runs the same checks, attests `main.js`, `manifest.json` and `styles.css`, and creates the release with that version's CHANGELOG section as its notes.

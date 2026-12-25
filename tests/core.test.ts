@@ -473,3 +473,19 @@ test('final review: the sample goes before a real activation; exports are recogn
 	const r = recordFromFrontmatter({ activated_at: '2026-12-01T10:00:00+09:00' }, 'sample-01', settings);
 	assert.equal(r?.id, 'note-sample-01');
 });
+
+test('a date alone in a note is that day in local time', () => {
+	const tz = process.env.TZ;
+	try {
+		for (const zone of ['Asia/Tokyo', 'America/New_York', 'UTC']) {
+			process.env.TZ = zone;
+			const r = recordFromFrontmatter({ activated_at: '2026-12-01', expires_at: ' 2026-12-04 ' }, 'n', settings);
+			assert.equal(r?.activatedAt, new Date(2026, 11, 1).toISOString(), zone);
+			assert.equal(r?.expiresAt, new Date(2026, 11, 4).toISOString(), zone);
+			assert.equal(recordFromFrontmatter({ activated_at: '2026-12-01T10:00:00+09:00' }, 'n', settings)?.activatedAt, '2026-12-01T01:00:00.000Z');
+			assert.equal(recordFromFrontmatter({ activated_at: '2026-02-31' }, 'n', settings), null);
+		}
+	} finally {
+		if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
+	}
+});

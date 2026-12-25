@@ -119,6 +119,14 @@ export function parseDate(value: string | undefined | null): Date | null {
 	return Number.isFinite(date.getTime()) ? date : null;
 }
 
+/** A date alone ("2026-12-01") is that day in local time; read by new Date() it would start at midnight UTC. */
+export function parseLocalDay(value: string): Date | null {
+	const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+	if (!day) return null;
+	const date = new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
+	return date.getMonth() === Number(day[2]) - 1 && date.getDate() === Number(day[3]) ? date : null;
+}
+
 export function addDays(date: Date, days: number): Date {
 	return new Date(date.getTime() + days * MS_DAY);
 }
@@ -371,12 +379,22 @@ export function normalizeData(raw: unknown): PassData {
 	return { settings, records, notified };
 }
 
+function frontmatterDate(value: unknown): Date | null {
+	if (typeof value !== 'string') return null;
+	return /^\s*\d{4}-\d{2}-\d{2}\s*$/.test(value) ? parseLocalDay(value) : parseDate(value);
+}
+
+/** The note says when the pass started but not, or not readably, when it ends. */
+export function lacksEnd(fm: Record<string, unknown> | undefined): boolean {
+	return !!fm && !!frontmatterDate(fm.activated_at) && !frontmatterDate(fm.expires_at);
+}
+
 /** Read a record from note frontmatter with activated_at / expires_at fields. */
 export function recordFromFrontmatter(fm: Record<string, unknown> | undefined, fallbackId: string, settings: PassSettings, known?: ReadonlySet<string>): PassRecord | null {
 	if (!fm) return null;
-	const start = parseDate(typeof fm.activated_at === 'string' ? fm.activated_at : undefined);
+	const start = frontmatterDate(fm.activated_at);
 	if (!start) return null;
-	const end = parseDate(typeof fm.expires_at === 'string' ? fm.expires_at : undefined) ?? addDays(start, settings.passDays);
+	const end = frontmatterDate(fm.expires_at) ?? addDays(start, settings.passDays);
 	const raw = typeof fm.activation_id === 'string' && fm.activation_id ? fm.activation_id : fallbackId;
 	// A note named "sample-…" is a real activation: its id must never read as the sample's.
 	const id = raw.startsWith(SAMPLE_PREFIX) ? `note-${raw}` : raw;

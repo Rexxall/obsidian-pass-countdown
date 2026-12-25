@@ -1,4 +1,4 @@
-import { MS_DAY } from './core';
+import { MS_DAY, parseLocalDay } from './core';
 
 /** A point in time read from a note property. `allDay` is true when only a date was written. */
 export interface When {
@@ -15,11 +15,8 @@ export function parseWhen(raw: unknown): When | null {
 	if (typeof raw === 'number') return Number.isFinite(raw) && raw > 1e11 ? { date: new Date(raw), allDay: false } : null;
 	if (typeof raw !== 'string') return null;
 	const text = raw.trim();
-	const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-	if (day) {
-		const date = new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
-		return date.getMonth() === Number(day[2]) - 1 ? { date, allDay: true } : null;
-	}
+	const day = parseLocalDay(text);
+	if (day) return { date: day, allDay: true };
 	if (!/^\d{4}-\d{2}-\d{2}[T ]\d{1,2}:\d{2}/.test(text)) return null;
 	const date = new Date(text.replace(' ', 'T'));
 	return Number.isFinite(date.getTime()) ? { date, allDay: false } : null;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.2
+
+- **Your own activations are kept apart from the sample.** An activation imported from a note named `sample-…` is no longer treated as the sample and removed, and an old sample you edited no longer counts as a real activation.
+- Importing the same old note again adds nothing.
+- The pass name has a wider field in settings.
+- The READMEs say when an export replaces a whole file: only when that file carries the export's own marker.
+
 ## 1.7.1
 
 - Exporting the report or the calendar file never replaces a note of yours with the same name (it is recognised only by the report's own `type` property or the calendar's own PRODID line): the export is saved beside it as *name (2)*.

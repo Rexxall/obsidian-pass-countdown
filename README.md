@@ -144,6 +144,8 @@ npm test   # end times, pace, overlap, .ics, report escaping, import, editing, r
 
 `styles.css` is generated: edit `styles/plugin.css` and run `npm run styles`. For CI, releases and reporting issues, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+**1.7.2:** activations imported from notes named `sample-…` are kept, and importing the same old note again adds nothing.
+
 **1.7.1:** the sample pass stays apart from real activations and never becomes your pass; exports never replace a note of yours with the same name.
 
 **1.7.0:** set up a pass in the panel, an optional ticket card for price and break-even, the deadline picker right in the panel, and dates in the language of the text around them.

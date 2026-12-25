@@ -11,6 +11,7 @@ import {
 	computeStats,
 	computeValue,
 	isOwnExport,
+	lacksEnd,
 	numberedPath,
 	formatMoney,
 	holeStates,
@@ -148,7 +149,14 @@ export default class PassCountdownPlugin extends Plugin {
 	}
 
 	stats(): PassStats {
-		return computeStats(this.data, new Date());
+		return computeStats({ ...this.data, records: this.shownRecords() }, new Date());
+	}
+
+	/** Until your own pass is set up, the sample is shown alone: activations already imported wait, and never count towards it. */
+	shownRecords(): PassRecord[] {
+		const { settings, records } = this.data;
+		const samples = settings.configured ? [] : records.filter(isSample);
+		return samples.length > 0 ? samples : records;
 	}
 
 	/**
@@ -318,6 +326,10 @@ export default class PassCountdownPlugin extends Plugin {
 	}
 
 	async exportIcs() {
+		if (!this.hasOwnPass()) {
+			new Notice(tr('Set up your pass first; the calendar file is about your own pass.', '先设置你的券；日历文件写的是你自己的券。'));
+			return;
+		}
 		const path = await this.writeVaultFile(this.data.settings.icsPath, buildIcs(withoutSamples(this.data), new Date()));
 		new Notice(tr(`Saved ${path}. Open it to add the reminders to your calendar.`, `已保存 ${path}。打开它即可把提醒加入日历。`));
 	}
@@ -342,8 +354,14 @@ export default class PassCountdownPlugin extends Plugin {
 		Vault.recurseChildren(folder, child => { if (child instanceof TFile && child.extension === 'md') files.push(child); });
 		const known = new Set(this.data.records.map(record => record.id));
 		let added = 0;
+		let waiting = 0;
 		for (const file of files) {
 			const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
+			// Without an end time the pass length decides it, and that is not known before setup.
+			if (!this.hasOwnPass() && lacksEnd(fm)) {
+				waiting++;
+				continue;
+			}
 			const record = recordFromFrontmatter(fm, file.basename, this.data.settings, known);
 			if (!record) continue;
 			this.data.records.push(record);
@@ -351,6 +369,10 @@ export default class PassCountdownPlugin extends Plugin {
 			added++;
 		}
 		if (added > 0) await this.save();
+		if (waiting > 0) new Notice(tr(
+			`Not imported: ${waiting} note(s) without a valid end time. Set up your pass, then import the folder again.`,
+			`有 ${waiting} 篇笔记没有写有效的到期时间，还没导入。先设置你的券，再导入一次这个文件夹。`
+		), 0);
 		return added;
 	}
 }
@@ -384,7 +406,7 @@ class PassCountdownView extends ItemView {
 		applyLook(root, settings);
 		const stats = this.plugin.stats();
 		const now = Date.now();
-		const records = sortRecords(this.plugin.data.records, 'asc');
+		const records = sortRecords(this.plugin.shownRecords(), 'asc');
 		const activeIndex = stats.active ? records.findIndex(record => record.id === stats.active?.id) : -1;
 
 		// Glass bar: the panel scrolls under it.
@@ -436,7 +458,7 @@ class PassCountdownView extends ItemView {
 		this.paceCallout(stack, stats);
 
 		// Price and break-even, only once a price is entered: a punched ticket, one hole per use.
-		const value = computeValue(settings, stats, this.plugin.data.records);
+		const value = computeValue(settings, stats, this.plugin.shownRecords());
 		if (value) valueCard(stack.createDiv({ cls: 'ap-card pc-value' }), settings, stats, value);
 
 		const buttons = stack.createDiv({ cls: 'ap-actions pc-buttons' });
@@ -565,7 +587,7 @@ class RecordModal extends Modal {
 		const stats = this.plugin.stats();
 		const editing = this.editing;
 		modalEl.addClass('pass-countdown-modal', 'ap', 'ap-modal');
-		const position = editing ? sortRecords(this.plugin.data.records).findIndex(record => record.id === editing.id) + 1 : stats.used + 1;
+		const position = editing ? sortRecords(this.plugin.shownRecords()).findIndex(record => record.id === editing.id) + 1 : stats.used + 1;
 		this.setTitle(editing ? tr('Edit activation', '编辑激活记录') : tr('Record activation', '记录激活'));
 		contentEl.createDiv({ cls: 'ap-modal-kicker', text: `${settings.passName} · #${position}` });
 
@@ -608,7 +630,7 @@ class RecordModal extends Modal {
 		const update = () => {
 			const end = new Date(when.getTime() + passMs());
 			endValue.setText(formatDateTime(end));
-			const overlap = overlappingRecords(this.plugin.data.records, when, end, editing?.id);
+			const overlap = overlappingRecords(this.plugin.shownRecords(), when, end, editing?.id);
 			warning.toggle(overlap.length > 0);
 			warning.setText(overlap.length > 0
 				? tr(`This would overlap ${overlap.length === 1 ? 'another pass' : `${overlap.length} other passes`}. Check before activating another one.`, `会和另外 ${overlap.length} 张的使用时间重叠。再激活之前先确认一下。`)
@@ -696,7 +718,7 @@ class PassEmbed extends MarkdownRenderChild {
 			if (tight) line.setText(tr(`Only ${stats.fitBeforeDeadline} of ${stats.remaining} can still start before the deadline.`, `剩下 ${stats.remaining} 次，截止前只来得及激活 ${stats.fitBeforeDeadline} 次。`));
 			else if (next) appendDate(line, next, tr('Start the next one by ', '下一张最晚 '), tr('.', ' 激活。'));
 		}
-		const value = computeValue(settings, stats, this.plugin.data.records);
+		const value = computeValue(settings, stats, this.plugin.shownRecords());
 		if (value) lines.createDiv({ cls: 'ap-muted', text: valueLine(settings, value) });
 	}
 }

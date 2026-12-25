@@ -40,7 +40,7 @@ activation_id: "museum-001"
 ---
 ```
 
-Only `activated_at` is required. A missing or invalid expiry uses the configured pass duration. A missing ID uses the filename without its extension. Give each activation a stable, unique ID across subfolders. An existing ID is skipped even if the note was edited. The importer ignores the note body.
+Only `activated_at` is required. A date without a time means the start of that day in local time. A missing or invalid expiry uses the configured pass duration; before the pass is set up, such notes are left out and a notice says how many, so set up the pass and import again. A missing ID uses the filename without its extension. Give each activation a stable, unique ID across subfolders. An existing ID is skipped even if the note was edited. The importer ignores the note body.
 
 **Embed.** Open the intended note first, for example `obsidian open path="Dashboard/Pass.md"`, and place the cursor in the editor. You can also write this fence directly into the note:
 
@@ -61,7 +61,7 @@ views:
 
 The optional `start` property supplies a start date for progress. `showPast` controls visibility of past dates.
 
-**Exports.** The default calendar is `Pass Countdown/reminders.ics`. Each real activation produces a `VEVENT` with UTC start and end times and one `VALARM` per configured reminder offset. For the example, look for `UID:pass-countdown-museum-001` and `DTSTART:20300502T000000Z`. Adding the file to a calendar is a separate action. The default report is `Pass Countdown/report.md`. Its frontmatter has `type: pass-countdown-report`, `pass`, `total_uses`, `used`, `remaining`, `deadline` and `updated`, followed by the activation table. Both exports exclude sample records.
+**Exports.** The default calendar is `Pass Countdown/reminders.ics`. Each real activation produces a `VEVENT` with UTC start and end times and one `VALARM` per configured reminder offset. For the example, look for `UID:pass-countdown-museum-001` and `DTSTART:20300502T000000Z`. Adding the file to a calendar is a separate action. The default report is `Pass Countdown/report.md`. Its frontmatter has `type: pass-countdown-report`, `pass`, `total_uses`, `used`, `remaining`, `deadline` and `updated`, followed by the activation table. Both exports exclude sample records and need the pass to be set up first.
 
 ## Safety
 

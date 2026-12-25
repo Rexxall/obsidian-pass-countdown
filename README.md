@@ -69,7 +69,7 @@ Something not working? [Copy a fix-it prompt](docs/troubleshooting.md) for your 
 - **Reminders inside Obsidian,** once when the running pass is about to end and once when the latest start that still fits every pass is near.
 - **Countdown view for Bases.** In any base, switch the view to *Countdown*: one card per note with the days left until a date property (a deadline, an exam, a visa renewal), soonest first by default, with the ones that have passed below. Your own base sort is preserved. Pick a start property to see how far along each one is; with no date property picked, it uses the first one that holds dates. With Bases turned off nothing changes.
 - **Look** (Settings → Look): countdown numbers in serif, on by default, and a *Journal* look with paper and a serif title.
-- **Markdown report** of every activation, **import** from notes with `activated_at` / `expires_at` frontmatter, and **edit** a record if you typed the wrong start time.
+- **Markdown report** of every activation, **import** from notes with `activated_at` / `expires_at` frontmatter, and **edit** a record if you typed the wrong start time. A date without a time means the start of that day, in local time; notes without an end time can be imported once your pass is set up.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/bases-dark.png">

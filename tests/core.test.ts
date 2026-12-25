@@ -493,3 +493,28 @@ test('a date alone in a note is that day in local time', () => {
 test('reminder minutes accept Chinese and Japanese commas', () => {
 	for (const text of ['720，60，0', '720、60、0', '720, 60，0']) assert.deepEqual(parseReminderOffsets(text), [720, 60, 0]);
 });
+
+test('with overlapping passes the next one starts after the last of them ends', () => {
+	const s = { ...settings, deadline: '2026-12-20T00:00:00Z' };
+	const now = new Date('2026-12-10T00:00:00Z');
+	const at = (iso: string, id: string) => createRecord(s, new Date(iso), '', '', now, id);
+	const records = [at('2026-12-04T00:00:00Z', 'a'), at('2026-12-09T12:00:00Z', 'b')];
+	const stats = computeStats({ settings: s, records, notified: [] }, now);
+	assert.equal(stats.active?.id, 'a');
+	assert.equal(stats.fitBeforeDeadline, 1);
+	// A pass already recorded to follow straight on counts as well; one after a gap leaves only the whole passes that fit in the gap.
+	assert.equal(computeStats({ settings: s, records: [records[0], at('2026-12-11T00:00:00Z', 'b')], notified: [] }, now).fitBeforeDeadline, 1);
+	assert.equal(computeStats({ settings: s, records: [records[0], at('2026-12-19T00:00:00Z', 'b')], notified: [] }, now).fitBeforeDeadline, 1);
+	assert.equal(computeStats({ settings: { ...s, passDays: 1 }, records: [records[0], at('2026-12-14T00:00:00Z', 'b')], notified: [] }, now).fitBeforeDeadline, 2);
+	assert.equal(computeStats({ settings: { ...s, totalUses: 20, passDays: 1 }, records: [records[0], at('2026-12-13T00:00:00Z', 'b')], notified: [] }, now).fitBeforeDeadline, 3);
+});
+
+test('no start-by reminder while an overlapping pass runs past that moment', () => {
+	const s = { ...settings, totalUses: 3, deadline: '2026-12-10T10:00:00Z' };
+	const now = new Date('2026-12-10T00:00:00Z');
+	const records = [createRecord(s, new Date('2026-12-03T05:00:00Z'), '', '', now, 'a'), createRecord(s, new Date('2026-12-03T09:59:00Z'), '', '', now, 'b')];
+	const due = dueReminders({ settings: s, records, notified: [] }, now);
+	assert.deepEqual(due.map(d => d.kind), ['ending', 'start-by']);
+	records[1] = createRecord({ ...s, passDays: 8 }, new Date('2026-12-03T09:59:00Z'), '', '', now, 'b');
+	assert.deepEqual(dueReminders({ settings: s, records, notified: [] }, now).map(d => d.kind), ['ending']);
+});

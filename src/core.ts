@@ -145,6 +145,33 @@ export function activeRecords(records: PassRecord[], at: Date): PassRecord[] {
 	});
 }
 
+/** When the passes running at `now`, and any that follow without a gap, have all ended; `now` when none is running. */
+function coveredUntil(records: PassRecord[], now: Date): number {
+	let until = now.getTime();
+	for (const record of sortRecords(records)) {
+		const start = parseDate(record.activatedAt)?.getTime();
+		const end = parseDate(record.expiresAt)?.getTime();
+		if (start !== undefined && end !== undefined && start <= until && end > until) until = end;
+	}
+	return until;
+}
+
+/** How many whole passes of `length` can start by the deadline without overlapping a recorded one. */
+function passesThatFit(records: PassRecord[], now: Date, deadline: Date, length: number): number {
+	let free = now.getTime();
+	let count = 0;
+	const startsBy = (limit: number) => limit < free ? 0 : Math.floor((limit - free) / length) + 1;
+	for (const record of sortRecords(records)) {
+		const start = parseDate(record.activatedAt)?.getTime();
+		const end = parseDate(record.expiresAt)?.getTime();
+		if (start === undefined || end === undefined || end <= free) continue;
+		// Before a pass recorded for later, a new one must also have ended by its start.
+		if (start > free) count += startsBy(Math.min(start - length, deadline.getTime()));
+		free = end;
+	}
+	return count + startsBy(deadline.getTime());
+}
+
 /** Records whose window overlaps [start, end). */
 export function overlappingRecords(records: PassRecord[], start: Date, end: Date, ignoreId?: string): PassRecord[] {
 	return records.filter(record => {
@@ -178,14 +205,10 @@ export function computeStats(data: PassData, now: Date): PassStats {
 		? daysToDeadline / remaining
 		: null;
 
-	// The next pass can start once the current one ends; each later one passDays after that.
-	let fitBeforeDeadline: number | null = null;
-	if (deadline && remaining > 0) {
-		const earliestNext = Math.max(now.getTime(), activeEndsAt?.getTime() ?? 0);
-		fitBeforeDeadline = deadline.getTime() < earliestNext
-			? 0
-			: Math.min(remaining, Math.floor((deadline.getTime() - earliestNext) / (settings.passDays * MS_DAY)) + 1);
-	}
+	// New passes go one after another into the time no recorded pass covers.
+	const fitBeforeDeadline = deadline && remaining > 0
+		? Math.min(remaining, passesThatFit(data.records, now, deadline, settings.passDays * MS_DAY))
+		: null;
 
 	let cadenceTone: Tone = 'normal';
 	if (remaining > 0 && daysToDeadline !== null) {
@@ -447,8 +470,7 @@ export function dueReminders(data: PassData, now: Date): DueReminder[] {
 		const left = next.getTime() - now.getTime();
 		const key = `start-by:${next.toISOString()}`;
 		// Only useful when nothing is running past that moment.
-		const coveredUntil = stats.activeEndsAt?.getTime() ?? 0;
-		if (left > 0 && left <= lead && coveredUntil < next.getTime() && !seen.has(key)) due.push({ key, kind: 'start-by', at: next });
+		if (left > 0 && left <= lead && coveredUntil(data.records, now) < next.getTime() && !seen.has(key)) due.push({ key, kind: 'start-by', at: next });
 	}
 	return due;
 }

@@ -19,6 +19,7 @@ import {
 	createRecord,
 	dueReminders,
 	editRecord,
+	endingKey,
 	normalizeData,
 	overlappingRecords,
 	parseDate,
@@ -242,7 +243,10 @@ export default class PassCountdownPlugin extends Plugin {
 	}
 
 	async updateRecord(record: PassRecord) {
+		const previous = this.data.records.find(existing => existing.id === record.id);
 		this.data.records = this.data.records.map(existing => existing.id === record.id ? record : existing);
+		// A new end time is worth a new reminder.
+		if (previous && previous.expiresAt !== record.expiresAt) this.data.notified = this.data.notified.filter(key => key !== endingKey(record.id));
 		await this.save();
 	}
 

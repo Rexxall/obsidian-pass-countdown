@@ -443,6 +443,11 @@ export function editRecord(record: PassRecord, activatedAt: Date, label: string,
 	};
 }
 
+/** Marks the "about to end" reminder of a record as shown. */
+export function endingKey(id: string): string {
+	return `ending:${id}`;
+}
+
 export interface DueReminder {
 	key: string;
 	kind: 'ending' | 'start-by';
@@ -462,7 +467,7 @@ export function dueReminders(data: PassData, now: Date): DueReminder[] {
 	const due: DueReminder[] = [];
 	if (stats.active && stats.activeEndsAt) {
 		const left = stats.activeEndsAt.getTime() - now.getTime();
-		const key = `ending:${stats.active.id}`;
+		const key = endingKey(stats.active.id);
 		if (left > 0 && left <= lead && !seen.has(key)) due.push({ key, kind: 'ending', at: stats.activeEndsAt });
 	}
 	const next = stats.latestNextActivation;

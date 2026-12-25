@@ -609,8 +609,8 @@ export function fromLocalInput(input: string, previous: Date | null): Date | nul
 /** A file this plugin wrote (its report or calendar file), which saving again may replace. */
 export function isOwnExport(content: string): boolean {
 	const text = content.replace(/\r\n/g, '\n');
-	// The report: its own type in the note's properties, not anywhere in the text.
-	const fm = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(text);
+	// The report: its own type in the note's properties (which may be empty), not anywhere in the text.
+	const fm = /^---\n((?:[\s\S]*?\n)??)(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(text);
 	if (fm && /^type: pass-countdown-report$/m.test(fm[1])) return true;
 	// The calendar file: a calendar whose own PRODID line names this plugin.
 	return text.startsWith('BEGIN:VCALENDAR') && /^PRODID:-\/\/Pass Countdown\/\//m.test(text);

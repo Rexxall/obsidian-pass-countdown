@@ -518,3 +518,11 @@ test('no start-by reminder while an overlapping pass runs past that moment', () 
 	records[1] = createRecord({ ...s, passDays: 8 }, new Date('2026-12-03T09:59:00Z'), '', '', now, 'b');
 	assert.deepEqual(dueReminders({ settings: s, records, notified: [] }, now).map(d => d.kind), ['ending']);
 });
+
+test('an empty property block does not make the text below it an export marker', () => {
+	assert.equal(isOwnExport('---\n---\nMy text\ntype: pass-countdown-report\n---\nPrivate'), false);
+	assert.equal(isOwnExport('---\r\n---\r\ntype: pass-countdown-report\r\n---\r\n'), false);
+	assert.equal(isOwnExport('---\ntitle: x\n--- \ntype: pass-countdown-report\n---\n'), false);
+	assert.equal(isOwnExport('---\n...\ntype: pass-countdown-report\n---\nPrivate'), false, 'YAML may also end with three dots');
+	assert.equal(isOwnExport('---\r\ntype: pass-countdown-report\r\n---\r\nReport'), true);
+});

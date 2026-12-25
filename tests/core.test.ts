@@ -489,3 +489,7 @@ test('a date alone in a note is that day in local time', () => {
 		if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
 	}
 });
+
+test('reminder minutes accept Chinese and Japanese commas', () => {
+	for (const text of ['720，60，0', '720、60、0', '720, 60，0']) assert.deepEqual(parseReminderOffsets(text), [720, 60, 0]);
+});

@@ -199,7 +199,7 @@ export function computeStats(data: PassData, now: Date): PassStats {
 
 export function parseReminderOffsets(value: string): number[] {
 	const offsets = String(value || '')
-		.split(',')
+		.split(/[,，、]/)
 		.map(item => Number.parseInt(item.trim(), 10))
 		.filter(item => Number.isFinite(item) && item >= 0);
 	return offsets.length > 0 ? Array.from(new Set(offsets)).sort((a, b) => b - a) : [720, 60, 0];

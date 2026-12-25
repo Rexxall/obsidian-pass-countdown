@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = await mkdtemp(path.join(tmpdir(), 'jws-tests-'));
-const testNames = ['core', 'countdown', 'feedback'];
+const testNames = ['core', 'countdown', 'feedback', 'plugin'];
 
 try {
     await build({
         entryPoints: testNames.map(name => path.join(root, `tests/${name}.test.ts`)),
+        alias: { obsidian: path.join(root, 'tests/obsidian.cjs') },
         outdir: outDir,
         outExtension: { '.js': '.cjs' },
         bundle: true,

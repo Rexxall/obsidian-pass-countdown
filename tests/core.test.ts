@@ -427,8 +427,11 @@ test('legacy sample- imports survive reload and sample removal', () => {
 	const imported = createRecord(settings, start, '', '', start, 'sample-01');
 	const timestampId = { ...imported, id: `sample-${start.getTime()}` };
 	const ambiguous = { ...timestampId, label: 'Sample', note: 'Sample record, remove it any time' };
-	const edited = { ...ambiguous, createdAt: '2026-12-03T00:00:00.000Z', note: 'My trip' };
-	for (const record of [imported, timestampId, ambiguous, edited]) {
+	// Editing an import changes the start, never createdAt.
+	const edited = editRecord(ambiguous, new Date('2026-12-03T00:00:00Z'), 'Sample', 'My trip');
+	const unrelatedId = { ...timestampId, id: `sample-${start.getTime() - 2 * MS_DAY}` };
+	const sameInstant = { ...unrelatedId, activatedAt: '2026-12-01T09:00:00+09:00' };
+	for (const record of [imported, timestampId, ambiguous, edited, unrelatedId, sameInstant]) {
 		const loaded = normalizeData(data([record]));
 		assert.equal(loaded.records.some(isSample), false, record.id);
 		assert.deepEqual(withoutSamples(loaded).records, [record]);
@@ -443,6 +446,9 @@ test('legacy samples allow a 3 ms delay but less than one minute', () => {
 			const created = new Date(start.getTime() + days * MS_DAY + lag);
 			const record = createRecord(settings, start, '示例', note, created, `sample-${start.getTime()}`);
 			assert.equal(isSample(record), expected, `${days} days, lag ${lag} ms`);
+			const moved = editRecord(record, new Date(+start + MS_DAY), 'Edited', 'My trip');
+			const loaded = normalizeData(data([moved]));
+			assert.deepEqual(loaded.records[0], expected ? { ...moved, sample: true } : moved);
 		}
 	}
 });

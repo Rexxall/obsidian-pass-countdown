@@ -38,19 +38,20 @@ export function isSample(record: PassRecord): boolean {
 	if (!record.id.startsWith(SAMPLE_PREFIX)) return false;
 	if (record.sample === true) return true;
 
-	// Unmarked samples must match the old generator. Folder imports used the start as createdAt.
+	// Edits kept the original start in the id and left createdAt alone. Imports used the start as createdAt.
+	const stamp = record.id.slice(SAMPLE_PREFIX.length);
+	if (!/^[1-9]\d{12}$/.test(stamp)) return false;
+	const created = Date.parse(record.createdAt);
 	const start = Date.parse(record.activatedAt);
-	if (record.id !== `${SAMPLE_PREFIX}${start}` || (record.label !== 'Sample' && record.label !== '示例')) return false;
+	if (created === start) return false;
 	// The old generator read the clock again for createdAt after computing the start.
-	const elapsed = Date.parse(record.createdAt) - start;
+	const elapsed = created - Number(stamp);
 	const age = Math.floor(elapsed / MS_DAY);
 	const lag = elapsed - age * MS_DAY;
 	if (lag < 0 || lag >= MS_MINUTE) return false;
-	if (age === 2) {
-		return record.note === (record.label === 'Sample' ? 'Sample record, remove it any time' : '示例记录，随时可删');
-	}
-	// The six earlier uses started at weekly intervals and had no note.
-	return [9, 16, 23, 30, 37, 44].includes(age) && record.note === '' && Date.parse(record.expiresAt) - start === 7 * MS_DAY;
+	if (age === 2) return true;
+	// The six earlier uses started at weekly intervals and lasted seven days.
+	return [9, 16, 23, 30, 37, 44].includes(age) && Date.parse(record.expiresAt) - start === 7 * MS_DAY;
 }
 
 /** The data without sample records, for exports and reminders. */
@@ -353,22 +354,25 @@ export function normalizeData(raw: unknown): PassData {
 	const records: PassRecord[] = Array.isArray(input.records)
 		? input.records
 			.filter(r => !!r && typeof r.id === 'string' && !!parseDate(r.activatedAt) && !!parseDate(r.expiresAt))
-			.map(r => ({
-				id: r.id as string,
-				...(r.sample === true ? { sample: true as const } : {}),
-				activatedAt: r.activatedAt as string,
-				expiresAt: r.expiresAt as string,
-				label: r.label ?? r.codeFragment ?? '',
-				note: [r.context, r.note].filter(Boolean).join(' / '),
-				createdAt: r.createdAt || (r.activatedAt as string)
-			}))
+			.map(r => {
+				const record: PassRecord = {
+					id: r.id as string,
+					activatedAt: r.activatedAt as string,
+					expiresAt: r.expiresAt as string,
+					label: r.label ?? r.codeFragment ?? '',
+					note: [r.context, r.note].filter(Boolean).join(' / '),
+					createdAt: r.createdAt || (r.activatedAt as string)
+				};
+				if (r.sample === true || isSample(record)) record.sample = true;
+				return record;
+			})
 		: [];
 	const notified = Array.isArray(input.notified) ? input.notified.filter((key): key is string => typeof key === 'string').slice(-200) : [];
 	return { settings, records, notified };
 }
 
 /** Read a record from note frontmatter with activated_at / expires_at fields. */
-export function recordFromFrontmatter(fm: Record<string, unknown> | undefined, fallbackId: string, settings: PassSettings): PassRecord | null {
+export function recordFromFrontmatter(fm: Record<string, unknown> | undefined, fallbackId: string, settings: PassSettings, known?: ReadonlySet<string>): PassRecord | null {
 	if (!fm) return null;
 	const start = parseDate(typeof fm.activated_at === 'string' ? fm.activated_at : undefined);
 	if (!start) return null;
@@ -376,6 +380,8 @@ export function recordFromFrontmatter(fm: Record<string, unknown> | undefined, f
 	const raw = typeof fm.activation_id === 'string' && fm.activation_id ? fm.activation_id : fallbackId;
 	// A note named "sample-…" is a real activation: its id must never read as the sample's.
 	const id = raw.startsWith(SAMPLE_PREFIX) ? `note-${raw}` : raw;
+	// Older imports kept the original id. Leave those records and their reminder keys as they are.
+	if (known?.has(raw) || known?.has(id)) return null;
 	return { id, activatedAt: start.toISOString(), expiresAt: end.toISOString(), label: '', note: '', createdAt: start.toISOString() };
 }
 

@@ -69,4 +69,4 @@ Confirm the target before writing notes, importing a folder or recording a use. 
 
 ## Check it worked
 
-After import, check the added count in the notice and the activation time in the tracker. A repeat import of the same ID should add zero. For a report, read the configured path (by default `obsidian read path="Pass Countdown/report.md"`) and compare `used`, `remaining` and the matching table row against the tracker, allowing for sample records. For an embed, open the note in Reading view and check the rendered pass card.
+After import, check the added count in the notice and the activation time in the tracker. A repeat import of the same ID should add zero. For a report, use the vault-relative path from the tab that opens after export. Read that file with `obsidian read path="<saved path>"` and compare `used`, `remaining` and the matching table row against the tracker, allowing for sample records. For an embed, open the note in Reading view and check the rendered pass card.

@@ -340,8 +340,8 @@ export default class PassCountdownPlugin extends Plugin {
 		let added = 0;
 		for (const file of files) {
 			const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
-			const record = recordFromFrontmatter(fm, file.basename, this.data.settings);
-			if (!record || known.has(record.id)) continue;
+			const record = recordFromFrontmatter(fm, file.basename, this.data.settings, known);
+			if (!record) continue;
 			this.data.records.push(record);
 			known.add(record.id);
 			added++;

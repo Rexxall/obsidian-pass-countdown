@@ -120,7 +120,7 @@ Nowhere. Records live in this plugin's `data.json` in your vault; the report and
 
 - Times are stored in UTC and shown in your local time, so travelling or a different system time zone does not shift a pass.
 - **Deadline** means, by default, the last moment a pass can be *activated*. A pass started just before the deadline still runs its full length. If your passes must also *end* by the deadline, switch *The deadline is* in settings: every date then moves one pass length earlier.
-- *Latest next start* = deadline − (uses left − 1) × days per pass. *Pace* turns orange when not every remaining pass can still be started in time.
+- *Latest next start* = deadline − (uses left − 1) × days per pass, or earlier when a pass recorded for later takes some of that time. *Pace* turns orange when not every remaining pass can still be started in time.
 
 </details>
 

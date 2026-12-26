@@ -527,6 +527,25 @@ test('an empty property block does not make the text below it an export marker',
 	assert.equal(isOwnExport('---\r\ntype: pass-countdown-report\r\n---\r\nReport'), true);
 });
 
+test('the latest next start makes room for a pass recorded for later', () => {
+	const now = new Date('2026-12-01T00:00:00Z');
+	const s = { ...settings, totalUses: 3, deadline: '2026-12-31T00:00:00Z' };
+	const at = (day: string, id: string) => createRecord(s, new Date(`2026-12-${day}T00:00:00Z`), '', '', now, id);
+	const latest = (records: PassData['records'], uses: number) => {
+		const stats = computeStats({ ...data(records), settings: { ...s, totalUses: uses } }, now);
+		assert.equal(stats.fitBeforeDeadline, stats.remaining);
+		return stats.latestNextActivation!.toISOString().slice(8, 10);
+	};
+	assert.equal(latest([], 2), '24');
+	// One at the deadline, one that must have ended when the recorded pass starts on the 21st.
+	assert.equal(latest([at('21', 'a')], 3), '14');
+	// Recorded passes end to end, and one that covers the deadline itself.
+	assert.equal(latest([at('14', 'a'), at('21', 'b')], 4), '07');
+	assert.equal(latest([at('28', 'a')], 2), '21');
+	// Already used ones do not matter.
+	assert.equal(latest([{ ...at('01', 'a'), activatedAt: '2026-11-01T00:00:00.000Z', expiresAt: '2026-11-08T00:00:00.000Z' }], 3), '24');
+});
+
 test('a calendar event id with special characters stays one valid line', () => {
 	const now = new Date('2026-12-01T00:00:00Z');
 	const ics = buildIcs(data([createRecord(settings, now, '', '', now, 'Kyoto, day 1;a\nX-BAD:1')]), now);

@@ -176,6 +176,30 @@ function passesThatFit(records: PassRecord[], now: Date, deadline: Date, length:
 	return count + startsBy(deadline.getTime());
 }
 
+/** The latest start for the next of `count` passes that all begin by the deadline, one after another, around those recorded for later. */
+function latestStart(records: PassRecord[], now: Date, deadline: Date, length: number, count: number): Date {
+	const windows = records
+		.map(record => ({ start: parseDate(record.activatedAt)?.getTime() ?? NaN, end: parseDate(record.expiresAt)?.getTime() ?? NaN }))
+		.filter(({ start, end }) => end > start && end > now.getTime());
+	// Counting back from the deadline, passes lie end to end until one would touch a recorded pass; then they go before it.
+	let last = deadline.getTime();
+	let left = count - 1;
+	for (;;) {
+		let clear = left + 1;
+		let before = last;
+		for (const { start, end } of windows) {
+			const n = last < end ? 0 : Math.floor((last - end) / length) + 1;
+			if (last - n * length + length > start && (n < clear || (n === clear && start - length < before))) {
+				clear = n;
+				before = start - length;
+			}
+		}
+		if (clear > left) return new Date(last - left * length);
+		left -= clear;
+		last = before;
+	}
+}
+
 /** Records whose window overlaps [start, end). */
 export function overlappingRecords(records: PassRecord[], start: Date, end: Date, ignoreId?: string): PassRecord[] {
 	return records.filter(record => {
@@ -200,10 +224,10 @@ export function computeStats(data: PassData, now: Date): PassStats {
 	const active = current[0] ?? null;
 	const activeEndsAt = active ? parseDate(active.expiresAt) : null;
 
-	// To fit every remaining pass back to back before the deadline, the next one
-	// must start no later than deadline - (remaining - 1) * passDays.
+	// To fit every remaining pass back to back before the deadline, the next one must start no later than
+	// deadline - (remaining - 1) * passDays, or earlier when a pass already recorded for later is in the way.
 	const latestNextActivation = deadline && remaining > 0
-		? addDays(deadline, -Math.max(remaining - 1, 0) * settings.passDays)
+		? latestStart(data.records, now, deadline, settings.passDays * MS_DAY, remaining)
 		: null;
 	const daysPerUse = remaining > 0 && daysToDeadline !== null && daysToDeadline > 0
 		? daysToDeadline / remaining

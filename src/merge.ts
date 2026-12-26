@@ -100,15 +100,18 @@ export function mergeData(base: PassData, mine: PassData, disk: unknown, now: Da
 
 	// "Already reminded" belongs to an end time: it does not follow a pass that was moved.
 	const merged = byId(records);
-	const stillTrue = (side: Map<string, PassRecord>) => {
+	// `last`: the records that go with the side's saved reminders. One of them without its record, which is there now, is from
+	// before a deletion: imported again, the pass reminds again. While the record is gone the reminder stays: 1.8.0 puts it
+	// back, and the two would write in turn for ever.
+	const stillTrue = (side: Map<string, PassRecord>, last: Map<string, PassRecord>, saved: string[]) => {
 		const moved = new Set<string>();
 		for (const [id, record] of side) if (merged.has(id) && merged.get(id)?.expiresAt !== record.expiresAt) moved.add(endingKey(id));
-		// Nor does it outlive a deletion: the same note may be imported again.
-		for (const id of deleted.keys()) moved.add(endingKey(id));
+		const old = new Set(saved);
+		for (const id of merged.keys()) if (!last.has(id) && old.has(endingKey(id))) moved.add(endingKey(id));
 		return (key: string) => !moved.has(key);
 	};
-	const fromThere = theirs.notified.filter(stillTrue(there));
-	const onlyHere = mine.notified.filter(stillTrue(here)).filter(key => !fromThere.includes(key));
+	const fromThere = theirs.notified.filter(stillTrue(there, there, theirs.notified));
+	const onlyHere = mine.notified.filter(stillTrue(here, before, base.notified)).filter(key => !fromThere.includes(key));
 	// Past the limit, keys the file dropped go first; otherwise two devices would keep putting theirs back.
 	const known = new Set(base.notified);
 	const notified = [...onlyHere.filter(key => known.has(key)), ...fromThere, ...onlyHere.filter(key => !known.has(key))].slice(-200);

@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { App, PluginManifest, TFile } from 'obsidian';
 import PassCountdownPlugin from '../src/main';
-import { DEFAULT_SETTINGS, MS_DAY, createRecord, editRecord, normalizeData } from '../src/core';
+import { DEFAULT_SETTINGS, MS_DAY, PassData, createRecord, editRecord, endingKey, normalizeData } from '../src/core';
+import { mergeData } from '../src/merge';
+import { mergeData as mergeData180 } from './fixtures/merge-1.8.0';
 
 // Waiting for a sync tool takes no real time here.
 Object.assign(globalThis, { window: { setTimeout: (run: () => void) => setTimeout(run, 0) } });
@@ -386,8 +388,108 @@ test('an activation deleted and imported again reminds again', async () => {
 	await plugin.checkReminders();
 	assert.deepEqual(shared.saved().notified, ['ending:trip']);
 	await plugin.removeRecord('trip');
-	assert.deepEqual(shared.saved().notified, []);
 	await plugin.importFromFolder('Activations');
+	assert.deepEqual(shared.saved().notified, []);
 	await plugin.checkReminders();
 	assert.deepEqual(shared.saved().notified, ['ending:trip']);
+});
+
+type Merge = typeof mergeData;
+
+/** Devices that run the given versions of the merge. Each has the file of its own; a sync tool brings another's over, whole. */
+function devices(merges: Merge[], first: PassData, clock: { now: number }) {
+	const all = merges.map(merge => {
+		const device = {
+			disk: copy(first), mine: normalizeData(copy(first)), base: normalizeData(copy(first)), writes: 0,
+			sync(own: boolean) {
+				const { data, changed } = merge(device.base, device.mine, device.disk, new Date(clock.now));
+				device.mine = data;
+				if (own || changed) { device.disk = copy(data); device.writes++; }
+				device.base = normalizeData(copy(data));
+			}
+		};
+		return device;
+	});
+	/** Every file goes to every device, over and over. Returns how many rounds it takes until nobody writes. */
+	const settle = () => {
+		for (let round = 0; round < 20; round++) {
+			const before = all.reduce((sum, d) => sum + d.writes, 0);
+			for (const from of all) for (const to of all) if (from !== to) { clock.now += 1000; to.disk = copy(from.disk); to.sync(false); }
+			if (all.reduce((sum, d) => sum + d.writes, 0) === before) return round;
+		}
+		return Infinity;
+	};
+	return { all, settle };
+}
+const versions: [string, Merge[]][] = [['new and new', [mergeData, mergeData]], ['new and 1.8.0', [mergeData, mergeData180]], ['1.8.0 and new', [mergeData180, mergeData]], ['1.8.0 and 1.8.0', [mergeData180, mergeData180]], ['three', [mergeData, mergeData180, mergeData]]];
+
+for (const [name, merges] of versions) {
+	test(`a reminded activation deleted, then imported again: both devices stop writing (${name})`, () => {
+		for (let deletes = 0; deletes < merges.length; deletes++) for (let imports = 0; imports < merges.length; imports++) for (const meanwhile of [true, false]) {
+			const clock = { now: +start + 30 * MS_DAY };
+			const { all, settle } = devices(merges, normalizeData({ settings, records: [record('a'), record('b', 7)], notified: [endingKey('a'), endingKey('b')] }), clock);
+			const label = `deleted on ${deletes}, imported on ${imports}`;
+			all[deletes].mine.records = all[deletes].mine.records.filter(r => r.id !== 'a');
+			all[deletes].sync(true);
+			if (meanwhile || deletes !== imports) assert.ok(settle() < 5, `${label}: after the deletion`);
+			for (const d of all) if (meanwhile) assert.deepEqual(d.mine.records.map(r => r.id), ['b'], label);
+			clock.now += 1000;
+			if (!all[imports].mine.records.some(r => r.id === 'a')) all[imports].mine.records.push(record('a'));
+			all[imports].sync(true);
+			if (merges[imports] === mergeData && merges.every(m => m === mergeData)) assert.ok(!all[imports].mine.notified.includes(endingKey('a')), `${label}: reminds again`);
+			assert.ok(settle() < 5, `${label}: after the import`);
+			for (const d of all) {
+				assert.deepEqual(d.mine.records.map(r => r.id).sort(), ['a', 'b'], label);
+				assert.deepEqual(d.disk, all[0].disk, label);
+				// A device that never saw the deletion still says it has reminded, and that is taken over.
+				if (meanwhile && merges.every(m => m === mergeData)) assert.deepEqual(d.mine.notified, [endingKey('b')], `${label}: on every device`);
+			}
+		}
+	});
+
+	test(`whatever is done on the devices, they end up alike and stop writing (${name})`, () => {
+		let seed = 11;
+		const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+		for (let run = 0; run < 400; run++) {
+			const clock = { now: +start + 30 * MS_DAY };
+			const { all, settle } = devices(merges, normalizeData({ settings, records: [record('a'), record('b', 7)], notified: [endingKey('a')] }), clock);
+			const log: string[] = [];
+			for (let step = 0; step < 14; step++) {
+				const which = rnd(all.length);
+				const d = all[which];
+				const id = ['a', 'b', 'c'][rnd(3)];
+				const at = d.mine.records.findIndex(r => r.id === id);
+				const what = rnd(6);
+				clock.now += 1000 + rnd(3) * MS_DAY;
+				log.push(`${which}:${what}${id}`);
+				if (what === 0 && at >= 0) d.mine.records.splice(at, 1);
+				else if (what === 1 && at < 0) d.mine.records.push(record(id));
+				else if (what === 2 && at >= 0) d.mine.records[at] = editRecord(d.mine.records[at], new Date(+start + rnd(9) * MS_DAY), '', `${step}`);
+				else if (what === 3 && at >= 0 && !d.mine.notified.includes(endingKey(id))) d.mine.notified.push(endingKey(id));
+				else if (what === 4) { d.disk = copy(all[rnd(all.length)].disk); d.sync(false); continue; }
+				d.sync(true);
+			}
+			assert.ok(settle() < 8, `run ${run} never settles: ${log.join(' ')}`);
+			for (const d of all) assert.deepEqual(d.disk, all[0].disk, `run ${run}: ${log.join(' ')}`);
+		}
+	});
+}
+
+test('a whole file that arrives after the damaged one was saved over gives back its settings and records', async () => {
+	const shared = vault({ settings: { ...settings, totalUses: 25, configured: true }, records: [record('a')], notified: [] });
+	const whole = copy(shared.disk.data);
+	const { plugin: fresh } = await shared.device();
+	Object.assign(fresh, { manifest: { dir: 'p' } });
+	let broken = true;
+	fresh.loadData = async () => broken ? undefined : copy(shared.disk.data);
+	fresh.saveData = async (data: unknown) => { broken = false; shared.disk.data = copy(data); };
+	Object.assign(fresh.app.vault.adapter, { exists: async (path: string) => path === 'p/data.json', readBinary: async () => new TextEncoder().encode('{').buffer, writeBinary: async () => undefined });
+	await fresh.readData();
+	await fresh.addRecord(record('b', 7));
+	assert.deepEqual(shared.ids(), ['b']);
+	// Saved before Obsidian says that the file changed.
+	shared.disk.data = whole;
+	await fresh.addRecord(record('c', 14));
+	assert.deepEqual(shared.ids(), ['a', 'b', 'c']);
+	assert.equal(shared.saved().settings.totalUses, 25);
 });

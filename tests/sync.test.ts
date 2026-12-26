@@ -4,6 +4,9 @@ import { App, PluginManifest, TFile } from 'obsidian';
 import PassCountdownPlugin from '../src/main';
 import { DEFAULT_SETTINGS, MS_DAY, createRecord, editRecord, normalizeData } from '../src/core';
 
+// Waiting for a sync tool takes no real time here.
+Object.assign(globalThis, { window: { setTimeout: (run: () => void) => setTimeout(run, 0) } });
+
 const settings = { ...DEFAULT_SETTINGS, totalUses: 10, deadline: '' };
 const start = new Date('2026-12-01T00:00:00Z');
 const copy = (value: unknown) => JSON.parse(JSON.stringify(value)) as unknown;
@@ -230,4 +233,112 @@ test('samples loaded on two devices do not add up', async () => {
 	await desktop.loadSample();
 	await phone.onExternalSettingsChange();
 	assert.deepEqual([phone.stats().used, desktop.stats().used], [7, 7]);
+});
+
+/** data.json as real bytes, read the way Obsidian does: null without a file, undefined when it cannot be parsed or read. */
+async function fileDevice(files: Map<string, string>, opts: { locked?: boolean; old?: unknown } = {}) {
+	const path = 'plugin/data.json';
+	const state = { locked: opts.locked ?? false, reads: 0, onRead: () => {} };
+	const read = (file: string) => {
+		if (state.locked) throw new Error('EACCES');
+		return new TextEncoder().encode(files.get(file)).buffer;
+	};
+	const plugin = new PassCountdownPlugin({
+		workspace: { getLeavesOfType: () => [] },
+		vault: {
+			configDir: 'config',
+			adapter: {
+				exists: async (file: string) => files.has(file) || (!!opts.old && file.startsWith('config/')),
+				read: async () => JSON.stringify(opts.old),
+				readBinary: async (file: string) => read(file),
+				writeBinary: async (file: string, bytes: ArrayBuffer) => { files.set(file, new TextDecoder().decode(bytes)); }
+			}
+		}
+	} as unknown as App, { dir: 'plugin' } as PluginManifest);
+	plugin.manifest = { dir: 'plugin' } as PluginManifest;
+	plugin.loadData = async () => {
+		state.reads++;
+		state.onRead();
+		if (!files.has(path)) return null;
+		try { return JSON.parse(new TextDecoder().decode(read(path))) as unknown; } catch { return undefined; }
+	};
+	plugin.saveData = async (data: unknown) => { files.set(path, JSON.stringify(data)); };
+	await plugin.readData();
+	return { plugin, state, ids: () => normalizeData(JSON.parse(files.get(path)!)).records.map(r => r.id).sort() };
+}
+const fileOf = (...records: unknown[]) => JSON.stringify({ settings, records, notified: [] });
+
+test('a save made while the file is half written waits for the rest of it', async () => {
+	const files = new Map([['plugin/data.json', fileOf(record('a'))]]);
+	const { plugin, state, ids } = await fileDevice(files);
+	const arriving = fileOf(record('a'), record('b', 7));
+	files.set('plugin/data.json', arriving.slice(0, 90));
+	state.reads = 0;
+	state.onRead = () => { if (state.reads === 3) files.set('plugin/data.json', arriving); };
+	await plugin.addRecord(record('c', 14));
+	assert.deepEqual(ids(), ['a', 'b', 'c']);
+	assert.equal(files.size, 1);
+});
+
+test('a file being replaced is not taken for no file', async () => {
+	const files = new Map([['plugin/data.json', fileOf(record('a'))]]);
+	const { plugin, state, ids } = await fileDevice(files);
+	files.delete('plugin/data.json');
+	state.reads = 0;
+	state.onRead = () => { if (state.reads === 2) files.set('plugin/data.json', fileOf(record('a'), record('b', 7))); };
+	await plugin.addRecord(record('c', 14));
+	assert.deepEqual(ids(), ['a', 'b', 'c']);
+});
+
+test('a file that stays broken is copied before it is written over, once', async () => {
+	const files = new Map([['plugin/data.json', fileOf(record('a'))]]);
+	const { plugin, ids } = await fileDevice(files);
+	const broken = fileOf(record('a'), record('b', 7)).slice(0, 90);
+	files.set('plugin/data.json', broken);
+	await plugin.addRecord(record('c', 14));
+	assert.deepEqual(ids(), ['a', 'c']);
+	const copies = [...files].filter(([path]) => path !== 'plugin/data.json');
+	assert.equal(copies.length, 1);
+	assert.match(copies[0][0], /^plugin\/data-unreadable-\d{4}-\d\d-\d\d\.json$/);
+	assert.equal(copies[0][1], broken);
+	await plugin.addRecord(record('d', 21));
+	assert.equal(files.size, 2);
+	// Broken again the same day: the first copy stays.
+	files.set('plugin/data.json', '{');
+	await plugin.save();
+	assert.equal(files.size, 3);
+	assert.equal(files.get(copies[0][0]), broken);
+	// An empty file holds nothing to copy.
+	files.set('plugin/data.json', '');
+	await plugin.save();
+	assert.equal(files.size, 3);
+	assert.deepEqual(ids(), ['a', 'c', 'd']);
+});
+
+test('a file that can be neither read nor copied is left alone, and the change is saved later', async () => {
+	const files = new Map([['plugin/data.json', fileOf(record('a'))]]);
+	const { plugin, state, ids } = await fileDevice(files);
+	const other = fileOf(record('a'), record('b', 7));
+	files.set('plugin/data.json', other);
+	state.locked = true;
+	await plugin.addRecord(record('c', 14));
+	assert.equal(files.get('plugin/data.json'), other);
+	assert.equal(plugin.stats().used, 2);
+	await plugin.catchUp();
+	assert.equal(files.get('plugin/data.json'), other);
+	state.locked = false;
+	await plugin.catchUp();
+	assert.deepEqual(ids(), ['a', 'b', 'c']);
+});
+
+test('starting while the file cannot be read changes nothing, and its data comes back', async () => {
+	const whole = JSON.stringify({ settings: { ...settings, passName: 'Mine' }, records: [record('a')], notified: [] });
+	const files = new Map([['plugin/data.json', whole.slice(0, 90)]]);
+	const { plugin } = await fileDevice(files, { old: { settings, records: [record('old')], notified: [] } });
+	assert.deepEqual([...files], [['plugin/data.json', whole.slice(0, 90)]]);
+	assert.equal(plugin.data.records.length, 0, 'the old tracker is not read instead');
+	files.set('plugin/data.json', whole);
+	await plugin.catchUp();
+	assert.deepEqual([plugin.data.settings.passName, plugin.stats().used, plugin.hasOwnPass()], ['Mine', 1, true]);
+	assert.equal(files.get('plugin/data.json'), whole);
 });

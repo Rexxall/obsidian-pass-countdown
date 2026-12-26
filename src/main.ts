@@ -33,6 +33,7 @@ import {
 	fromLocalInput,
 	toLocalInput
 } from './core';
+import { DiskRead, readDataFile, setAside } from './dataFile';
 import { hasData, mergeData } from './merge';
 import { feedbackUrl, platformName, type FeedbackKind } from './feedback';
 import { dateLocale, isZh, tr } from './i18n';
@@ -95,6 +96,12 @@ export default class PassCountdownPlugin extends Plugin {
 	private base: PassData;
 	private lastWrite: Promise<void> = Promise.resolve();
 	private nextSave: Promise<void> | null = null;
+	/** data.json was there when last read or written, so finding none is likely a sync tool replacing it. */
+	private onDisk = false;
+	/** data.json could not be read at the start: what is in use lacks what the file holds. */
+	private unread = false;
+	/** A save is waiting, because data.json could neither be read nor copied. */
+	private held = false;
 	private statusBar: HTMLElement | null = null;
 	/** Pass cards embedded in notes, redrawn with the panel. */
 	readonly embeds = new Set<() => void>();
@@ -105,6 +112,11 @@ export default class PassCountdownPlugin extends Plugin {
 			this.app.workspace.onLayoutReady(() => new Notice(tr(
 				`Pass Countdown: imported ${this.data.records.length} activations from the old povo tracker. Disable it once everything looks right.`,
 				`Pass Countdown：已从旧版 povo 计数插件导入 ${this.data.records.length} 条激活记录。确认无误后可以停用旧插件。`
+			), 0));
+		} else if (this.unread) {
+			this.app.workspace.onLayoutReady(() => new Notice(tr(
+				'Pass Countdown: data.json could not be read, so your pass and activations are not shown. The file has not been changed. They come back as soon as it can be read, for example when your sync tool has finished.',
+				'Pass Countdown：读不出 data.json，所以没有显示你的券和激活记录。文件没有被改动；等它能读了（比如同步完成后），内容会自动回来。'
 			), 0));
 		}
 
@@ -132,7 +144,7 @@ export default class PassCountdownPlugin extends Plugin {
 		this.statusBar = this.addStatusBarItem();
 		this.statusBar.addClass('pass-countdown-status');
 		this.updateStatusBar();
-		this.registerInterval(window.setInterval(() => { this.refreshAll(); void this.checkReminders(); }, 60_000));
+		this.registerInterval(window.setInterval(() => { void this.catchUp(); this.refreshAll(); void this.checkReminders(); }, 60_000));
 		this.app.workspace.onLayoutReady(() => void this.checkReminders());
 
 		this.addSettingTab(new PassCountdownSettingTab(this.app, this));
@@ -152,9 +164,11 @@ export default class PassCountdownPlugin extends Plugin {
 
 	/** Load the saved data. True when it came from the old tracker and is not in this plugin's own file yet. */
 	async readData(): Promise<boolean> {
-		const saved: unknown = await this.loadData();
-		const imported = saved ? null : await this.importFromOldTracker();
-		this.data = normalizeData(saved ?? imported);
+		const disk = await readDataFile(() => this.loadData(), false);
+		this.onDisk = disk.state !== 'missing';
+		this.unread = disk.state === 'unreadable';
+		const imported = disk.state === 'missing' ? await this.importFromOldTracker() : null;
+		this.data = normalizeData(disk.state === 'ok' ? disk.data : imported);
 		this.base = snapshot(this.data);
 		return !!imported;
 	}
@@ -163,7 +177,9 @@ export default class PassCountdownPlugin extends Plugin {
 	async save() {
 		this.nextSave ??= this.inTurn(async () => {
 			this.nextSave = null;
-			this.takeIn(await this.readDisk());
+			const disk = await this.readToReplace();
+			if (!disk) return;
+			this.takeIn(disk.state === 'ok' ? disk.data : null);
 			await this.write();
 		});
 		await this.nextSave;
@@ -173,22 +189,46 @@ export default class PassCountdownPlugin extends Plugin {
 	/** Another device's data.json arrived. It is written again only when it lacks something recorded here. */
 	async onExternalSettingsChange() {
 		await this.inTurn(async () => {
-			const disk = await this.readDisk();
+			const disk = await readDataFile(() => this.loadData(), this.onDisk);
 			// Missing, empty or broken: likely still arriving. The next save writes everything this device has.
-			if (!hasData(disk)) return;
-			if (this.takeIn(disk)) await this.write();
+			if (disk.state !== 'ok' || !hasData(disk.data)) return;
+			this.onDisk = true;
+			this.unread = false;
+			if (this.takeIn(disk.data)) await this.write();
 			else this.base = snapshot(this.data);
 		});
 		this.refreshAll();
 	}
 
-	private async readDisk(): Promise<unknown> {
-		try {
-			return await this.loadData();
-		} catch (error) {
-			console.error('Pass Countdown: could not read data.json.', error);
+	/** Once a minute: a save that had to wait, or a file that could not be read at the start, gets another try. */
+	async catchUp() {
+		if (this.held) await this.save();
+		else if (this.unread) await this.onExternalSettingsChange();
+	}
+
+	/**
+	 * data.json as it is just before it is written over. A file that stays unreadable is copied beside it first, so
+	 * nothing in it is lost. Null when even that fails: the file is left alone and the save waits.
+	 */
+	private async readToReplace(): Promise<Exclude<DiskRead, { state: 'unreadable' }> | null> {
+		const read = await readDataFile(() => this.loadData(), this.onDisk);
+		if (read.state !== 'unreadable') return read;
+		const dir = this.manifest.dir;
+		const kept = dir ? await setAside(this.app.vault.adapter, dir, new Date().toISOString().slice(0, 10)) : read;
+		if (kept.state === 'unreadable') {
+			if (!this.held) new Notice(tr(
+				'Pass Countdown: data.json cannot be read right now, so your change is not saved yet. It is kept while Obsidian stays open, and saving is tried again every minute.',
+				'Pass Countdown：现在读不出 data.json，刚才的改动还没存进去。只要 Obsidian 开着，改动就还在，每分钟会再试一次。'
+			), 0);
+			this.held = true;
 			return null;
 		}
+		if (kept.state !== 'aside') return kept;
+		if (kept.backup) new Notice(tr(
+			`Pass Countdown: data.json was damaged. A copy is in ${kept.backup}, and what this device has was saved.`,
+			`Pass Countdown：data.json 已损坏。原文件另存为 ${kept.backup}，并保存了这台设备上的数据。`
+		), 0);
+		return { state: 'missing' };
 	}
 
 	private inTurn(work: () => Promise<void>): Promise<void> {
@@ -211,6 +251,9 @@ export default class PassCountdownPlugin extends Plugin {
 		const written = snapshot(this.data);
 		await this.saveData(written);
 		this.base = written;
+		this.onDisk = true;
+		this.unread = false;
+		this.held = false;
 	}
 
 	stats(): PassStats {

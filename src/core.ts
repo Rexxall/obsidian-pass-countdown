@@ -294,7 +294,7 @@ export function buildIcs(data: PassData, now: Date): string {
 		if (record.note) details.push(record.note);
 		lines.push(
 			'BEGIN:VEVENT',
-			`UID:pass-countdown-${record.id}`,
+			`UID:pass-countdown-${icsEscape(record.id)}`,
 			`DTSTAMP:${toIcsUtc(now)}`,
 			`DTSTART:${toIcsUtc(start)}`,
 			`DTEND:${toIcsUtc(end)}`,

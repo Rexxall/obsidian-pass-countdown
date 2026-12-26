@@ -526,3 +526,10 @@ test('an empty property block does not make the text below it an export marker',
 	assert.equal(isOwnExport('---\n...\ntype: pass-countdown-report\n---\nPrivate'), false, 'YAML may also end with three dots');
 	assert.equal(isOwnExport('---\r\ntype: pass-countdown-report\r\n---\r\nReport'), true);
 });
+
+test('a calendar event id with special characters stays one valid line', () => {
+	const now = new Date('2026-12-01T00:00:00Z');
+	const ics = buildIcs(data([createRecord(settings, now, '', '', now, 'Kyoto, day 1;a\nX-BAD:1')]), now);
+	assert.match(ics, /\r\nUID:pass-countdown-Kyoto\\, day 1\\;a\\nX-BAD:1\r\n/);
+	assert.match(buildIcs(data([createRecord(settings, now, '', '', now, 'abc-1')]), now), /\r\nUID:pass-countdown-abc-1\r\n/);
+});

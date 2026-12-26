@@ -92,3 +92,16 @@ test('the skill verifies the opened report after a name collision', async () => 
 	assert.match(check, /opened (tab|report)|tab (?:that )?opens/);
 	assert.doesNotMatch(check, /read the configured path|Pass Countdown\/report\.md/);
 });
+
+test('an export leaves a note that took its place while it was being saved', async () => {
+	const { plugin, files } = tracker();
+	files.set(settings.reportPath, '---\ntype: pass-countdown-report\n---\nold');
+	const { process } = plugin.app.vault;
+	plugin.app.vault.process = async (file, change) => {
+		if (file.path === settings.reportPath) files.set(file.path, 'My notes');
+		return process(file, change);
+	};
+	await plugin.exportReport();
+	assert.equal(files.get(settings.reportPath), 'My notes');
+	assert.match(files.get('Pass Countdown/report (2).md')!, /type: pass-countdown-report/);
+});

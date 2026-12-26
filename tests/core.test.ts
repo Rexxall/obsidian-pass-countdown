@@ -418,7 +418,7 @@ test('an export never replaces a note of yours with the same name', () => {
 	assert.equal(numberedPath('Pass/Report.md', 2), 'Pass/Report (2).md');
 	assert.equal(numberedPath('pass.ics', 3), 'pass (3).ics');
 	const main = readFileSync('src/main.ts', 'utf8');
-	assert.match(main, /if \(!file \|\| isOwnExport\(await this\.app\.vault\.read\(file\)\)\) break;/);
+	assert.match(main, /if \(!isOwnExport\(await this\.app\.vault\.read\(file\)\)\) continue;/);
 });
 
 test('legacy sample- imports survive reload and sample removal', () => {

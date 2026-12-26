@@ -421,18 +421,24 @@ export default class PassCountdownPlugin extends Plugin {
 
 	async writeVaultFile(path: string, content: string): Promise<string> {
 		// A note of yours at the export path is never replaced: the export goes next to it, as "name (2)".
-		let target = normalizePath(path);
-		for (let n = 2; ; n++) {
+		for (let n = 1; ; n++) {
+			const target = numberedPath(normalizePath(path), n);
 			const file = this.app.vault.getFileByPath(target);
-			if (!file || isOwnExport(await this.app.vault.read(file))) break;
-			target = numberedPath(normalizePath(path), n);
+			if (!file) {
+				const folder = target.includes('/') ? target.slice(0, target.lastIndexOf('/')) : '';
+				if (folder && !this.app.vault.getFolderByPath(folder)) await this.app.vault.createFolder(folder);
+				await this.app.vault.create(target, content);
+				return target;
+			}
+			if (!isOwnExport(await this.app.vault.read(file))) continue;
+			// Looked at again as it is written: a sync tool may have put another file here since.
+			let replaced = false;
+			await this.app.vault.process(file, current => {
+				replaced = isOwnExport(current);
+				return replaced ? content : current;
+			});
+			if (replaced) return target;
 		}
-		const folder = target.includes('/') ? target.slice(0, target.lastIndexOf('/')) : '';
-		if (folder && !this.app.vault.getFolderByPath(folder)) await this.app.vault.createFolder(folder);
-		const existing = this.app.vault.getFileByPath(target);
-		if (existing) await this.app.vault.process(existing, () => content);
-		else await this.app.vault.create(target, content);
-		return target;
 	}
 
 	async exportIcs() {

@@ -342,3 +342,52 @@ test('starting while the file cannot be read changes nothing, and its data comes
 	assert.deepEqual([plugin.data.settings.passName, plugin.stats().used, plugin.hasOwnPass()], ['Mine', 1, true]);
 	assert.equal(files.get('plugin/data.json'), whole);
 });
+
+test('importing a note again does not undo an edit made on another device', async () => {
+	const fm = { activated_at: start.toISOString(), expires_at: record('x').expiresAt };
+	for (const offline of [false, true]) {
+		const shared = vault({ settings, records: [], notified: [] });
+		const { plugin: phone } = await shared.device([{ name: 'trip', fm }]);
+		const { plugin: desktop } = await shared.device([{ name: 'trip', fm }]);
+		await desktop.importFromFolder('Activations');
+		await desktop.updateRecord(editRecord(desktop.data.records[0], start, '', 'Window seat'));
+		const edited = copy(shared.disk.data);
+		// Offline, the phone saves its import first and the desktop's file arrives later.
+		if (offline) shared.disk.data = { settings, records: [], notified: [] };
+		await phone.importFromFolder('Activations');
+		if (offline) {
+			shared.disk.data = edited;
+			await phone.onExternalSettingsChange();
+		}
+		assert.deepEqual(shared.saved().records.map(r => [r.id, r.note]), [['trip', 'Window seat']]);
+	}
+});
+
+test('a sample loaded before the real activations arrive does not count among them', async () => {
+	for (const sampleLast of [true, false]) {
+		const shared = vault({ settings, records: [], notified: [] });
+		const { plugin: phone } = await shared.device();
+		const { plugin: desktop } = await shared.device();
+		if (!sampleLast) await phone.loadSample();
+		await desktop.addRecord(record('a'));
+		if (sampleLast) await phone.loadSample();
+		await phone.onExternalSettingsChange();
+		assert.deepEqual(shared.ids(), ['a']);
+		assert.deepEqual([phone.stats().used, desktop.stats().used], [1, 1]);
+	}
+});
+
+test('an activation deleted and imported again reminds again', async () => {
+	const begin = new Date(Date.now() - 6.9 * MS_DAY);
+	const fm = { activated_at: begin.toISOString(), expires_at: new Date(+begin + 7 * MS_DAY).toISOString() };
+	const shared = vault({ settings, records: [], notified: [] });
+	const { plugin } = await shared.device([{ name: 'trip', fm }]);
+	await plugin.importFromFolder('Activations');
+	await plugin.checkReminders();
+	assert.deepEqual(shared.saved().notified, ['ending:trip']);
+	await plugin.removeRecord('trip');
+	assert.deepEqual(shared.saved().notified, []);
+	await plugin.importFromFolder('Activations');
+	await plugin.checkReminders();
+	assert.deepEqual(shared.saved().notified, ['ending:trip']);
+});

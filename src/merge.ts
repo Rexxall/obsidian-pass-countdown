@@ -44,10 +44,15 @@ export function mergeData(base: PassData, mine: PassData, disk: unknown, now: Da
 	const deleted = new Map<string, number>();
 	for (const [id, at] of [...Object.entries(theirs.deleted), ...Object.entries(mine.deleted)]) deleted.set(id, Math.max(deleted.get(id) ?? 0, Date.parse(at)));
 
+	const alive = (record: PassRecord | undefined) => !!record && (deleted.get(record.id) ?? 0) < stamp(record);
+
 	// Changes made here since the last read or write are the latest there are.
 	for (const [id, record] of here) {
 		const old = before.get(id);
 		if (old && content(old) === content(record)) continue;
+		// New here: only its creation counts. The same note imported on both devices then never wins over an edited record,
+		// and importing one that was deleted is the later choice.
+		if (!old && !record.updatedAt && (!deleted.has(id) || alive(there.get(id)))) continue;
 		here.set(id, { ...record, updatedAt: after(now, stamp(old), stamp(there.get(id)), deleted.get(id) ?? 0) });
 	}
 	const drop = (id: string) => {
@@ -76,6 +81,13 @@ export function mergeData(base: PassData, mine: PassData, disk: unknown, now: Da
 		(newest(sampleHere) > newest(sampleThere) ? sampleThere : sampleHere).forEach(record => drop(record.id));
 	}
 
+	// A sample loaded before the other device's activations arrived goes, as it does when one is recorded here.
+	else if (setUpHere) {
+		const own = (side: Map<string, PassRecord>) => [...side.values()].some(record => !isSample(record) && alive(record));
+		if (!own(here) && own(there)) sampleHere.forEach(record => drop(record.id));
+		else if (own(here) && !own(there)) sampleThere.forEach(record => drop(record.id));
+	}
+
 	const records: PassRecord[] = [];
 	for (const id of new Set([...there.keys(), ...here.keys()])) {
 		const a = there.get(id);
@@ -91,6 +103,8 @@ export function mergeData(base: PassData, mine: PassData, disk: unknown, now: Da
 	const stillTrue = (side: Map<string, PassRecord>) => {
 		const moved = new Set<string>();
 		for (const [id, record] of side) if (merged.has(id) && merged.get(id)?.expiresAt !== record.expiresAt) moved.add(endingKey(id));
+		// Nor does it outlive a deletion: the same note may be imported again.
+		for (const id of deleted.keys()) moved.add(endingKey(id));
 		return (key: string) => !moved.has(key);
 	};
 	const fromThere = theirs.notified.filter(stillTrue(there));

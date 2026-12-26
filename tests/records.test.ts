@@ -19,6 +19,8 @@ function vault(initial: unknown) {
 		const plugin = new PassCountdownPlugin({
 			workspace: { getLeavesOfType: () => [] },
 			vault: {
+				configDir: 'config',
+				adapter: { exists: async () => false },
 				getFolderByPath: () => ({ children: files }),
 				getFileByPath: (path: string) => written.has(path) ? { path } : null,
 				create: async (path: string, text: string) => { written.set(path, text); }
@@ -27,7 +29,7 @@ function vault(initial: unknown) {
 		} as unknown as App, {} as PluginManifest);
 		plugin.loadData = async () => copy(disk.data);
 		plugin.saveData = async (data: unknown) => { disk.data = copy(data); };
-		plugin.data = normalizeData(await plugin.loadData());
+		await plugin.readData();
 		return { plugin, written };
 	};
 	return { saved, device };

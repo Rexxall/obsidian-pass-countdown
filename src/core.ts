@@ -67,6 +67,8 @@ export interface PassRecord {
 	label: string; // short tag, e.g. last characters of a code; never the full code
 	note: string;
 	createdAt: string;
+	/** Last change, so that two synced devices keep the later one; missing in records saved by 1.7.2 and earlier. */
+	updatedAt?: string;
 }
 
 export interface PassData {
@@ -74,6 +76,8 @@ export interface PassData {
 	records: PassRecord[];
 	/** Keys of in-app reminders already shown, so each one appears once. */
 	notified: string[];
+	/** Record id to the time it was deleted, so a synced device that still has the record does not bring it back. */
+	deleted: Record<string, string>;
 }
 
 export const DEFAULT_SETTINGS: PassSettings = {
@@ -357,10 +361,11 @@ interface LegacyRecord {
 	context?: string;
 	note?: string;
 	createdAt?: string;
+	updatedAt?: string;
 }
 
 export function normalizeData(raw: unknown): PassData {
-	const input = (raw && typeof raw === 'object' ? raw : {}) as { settings?: Partial<PassSettings> & { codeInputDeadline?: string; totalUses?: number }; records?: LegacyRecord[]; notified?: unknown };
+	const input = (raw && typeof raw === 'object' ? raw : {}) as { settings?: Partial<PassSettings> & { codeInputDeadline?: string; totalUses?: number }; records?: LegacyRecord[]; notified?: unknown; deleted?: unknown };
 	const legacySettings = input.settings || {};
 	// Saved data from any earlier version counts as set up; only a fresh install starts unconfigured.
 	const fresh = !input.settings && !Array.isArray(input.records);
@@ -395,11 +400,14 @@ export function normalizeData(raw: unknown): PassData {
 					createdAt: r.createdAt || (r.activatedAt as string)
 				};
 				if (r.sample === true || isSample(record)) record.sample = true;
+				if (parseDate(r.updatedAt)) record.updatedAt = r.updatedAt;
 				return record;
 			})
 		: [];
 	const notified = Array.isArray(input.notified) ? input.notified.filter((key): key is string => typeof key === 'string').slice(-200) : [];
-	return { settings, records, notified };
+	const deleted = Object.fromEntries(Object.entries(input.deleted && typeof input.deleted === 'object' ? input.deleted : {})
+		.filter((entry): entry is [string, string] => typeof entry[1] === 'string' && !!parseDate(entry[1])));
+	return { settings, records, notified, deleted };
 }
 
 function frontmatterDate(value: unknown): Date | null {
@@ -572,9 +580,9 @@ function valueReportLines(settings: PassSettings, stats: PassStats, records: Pas
 
 /** Settings that describe the pass itself; changing one of them counts as setting the pass up. Looks do not. */
 // Currency is how prices are shown, not the pass: changing it alone does not make the sample your pass.
-const PASS_KEYS = new Set(['passName', 'totalUses', 'passDays', 'deadline', 'deadlineMode', 'pricePaid', 'singlePrice']);
+export const PASS_KEYS: readonly (keyof PassSettings)[] = ['passName', 'totalUses', 'passDays', 'deadline', 'deadlineMode', 'pricePaid', 'singlePrice'];
 export function definesPass(key: string): boolean {
-	return PASS_KEYS.has(key);
+	return PASS_KEYS.some(passKey => passKey === key);
 }
 
 /** "YYYY-MM-DDTHH:MM" in this computer's time zone, as a date-time field shows it. */

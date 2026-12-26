@@ -33,6 +33,7 @@ import {
 	fromLocalInput,
 	toLocalInput
 } from './core';
+import { hasData, mergeData } from './merge';
 import { feedbackUrl, platformName, type FeedbackKind } from './feedback';
 import { dateLocale, isZh, tr } from './i18n';
 import { registerBasesViewWhenReady } from './basesSupport';
@@ -83,18 +84,24 @@ function newId(): string {
 	return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** A copy that later changes do not reach. Records are replaced, never changed in place. */
+function snapshot(data: PassData): PassData {
+	return { settings: { ...data.settings }, records: [...data.records], notified: [...data.notified], deleted: { ...data.deleted } };
+}
+
 export default class PassCountdownPlugin extends Plugin {
 	data: PassData;
+	/** data.json as last read or written here, to tell what changed on this device from what changed elsewhere. */
+	private base: PassData;
+	private lastWrite: Promise<void> = Promise.resolve();
+	private nextSave: Promise<void> | null = null;
 	private statusBar: HTMLElement | null = null;
 	/** Pass cards embedded in notes, redrawn with the panel. */
 	readonly embeds = new Set<() => void>();
 
 	async onload() {
-		const saved: unknown = await this.loadData();
-		const imported = saved ? null : await this.importFromOldTracker();
-		this.data = normalizeData(saved ?? imported);
-		if (imported) {
-			await this.saveData(this.data);
+		if (await this.readData()) {
+			await this.save();
 			this.app.workspace.onLayoutReady(() => new Notice(tr(
 				`Pass Countdown: imported ${this.data.records.length} activations from the old povo tracker. Disable it once everything looks right.`,
 				`Pass Countdown：已从旧版 povo 计数插件导入 ${this.data.records.length} 条激活记录。确认无误后可以停用旧插件。`
@@ -143,9 +150,67 @@ export default class PassCountdownPlugin extends Plugin {
 		}
 	}
 
+	/** Load the saved data. True when it came from the old tracker and is not in this plugin's own file yet. */
+	async readData(): Promise<boolean> {
+		const saved: unknown = await this.loadData();
+		const imported = saved ? null : await this.importFromOldTracker();
+		this.data = normalizeData(saved ?? imported);
+		this.base = snapshot(this.data);
+		return !!imported;
+	}
+
+	/** Saves run one after another; changes made while one is waiting go with it. */
 	async save() {
-		await this.saveData(this.data);
+		this.nextSave ??= this.inTurn(async () => {
+			this.nextSave = null;
+			this.takeIn(await this.readDisk());
+			await this.write();
+		});
+		await this.nextSave;
 		this.refreshAll();
+	}
+
+	/** Another device's data.json arrived. It is written again only when it lacks something recorded here. */
+	async onExternalSettingsChange() {
+		await this.inTurn(async () => {
+			const disk = await this.readDisk();
+			// Missing, empty or broken: likely still arriving. The next save writes everything this device has.
+			if (!hasData(disk)) return;
+			if (this.takeIn(disk)) await this.write();
+			else this.base = snapshot(this.data);
+		});
+		this.refreshAll();
+	}
+
+	private async readDisk(): Promise<unknown> {
+		try {
+			return await this.loadData();
+		} catch (error) {
+			console.error('Pass Countdown: could not read data.json.', error);
+			return null;
+		}
+	}
+
+	private inTurn(work: () => Promise<void>): Promise<void> {
+		const run = this.lastWrite.then(work);
+		this.lastWrite = run.catch(() => undefined);
+		return run;
+	}
+
+	/** Join the file with the data in use. The settings object stays the same one: an open settings tab holds on to it. */
+	private takeIn(disk: unknown): boolean {
+		const { data, changed } = mergeData(this.base, this.data, disk, new Date());
+		Object.assign(this.data.settings, data.settings);
+		this.data.records = data.records;
+		this.data.notified = data.notified;
+		this.data.deleted = data.deleted;
+		return changed;
+	}
+
+	private async write() {
+		const written = snapshot(this.data);
+		await this.saveData(written);
+		this.base = written;
 	}
 
 	stats(): PassStats {
@@ -252,7 +317,9 @@ export default class PassCountdownPlugin extends Plugin {
 
 	async updateRecord(record: PassRecord) {
 		const previous = this.data.records.find(existing => existing.id === record.id);
-		this.data.records = this.data.records.map(existing => existing.id === record.id ? record : existing);
+		if (previous) this.data.records = this.data.records.map(existing => existing.id === record.id ? record : existing);
+		// Deleted on another device while it was being edited here: saving it is the later choice.
+		else this.data.records.push(record);
 		// A new end time is worth a new reminder.
 		if (previous && previous.expiresAt !== record.expiresAt) this.data.notified = this.data.notified.filter(key => key !== endingKey(record.id));
 		await this.save();
@@ -274,7 +341,7 @@ export default class PassCountdownPlugin extends Plugin {
 			this.data.notified.push(reminder.key);
 		}
 		this.data.notified = this.data.notified.slice(-200);
-		await this.saveData(this.data);
+		await this.save();
 	}
 
 	/** One pass started two days ago, so the countdown, ring and pace show at once. */

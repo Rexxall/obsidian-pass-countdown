@@ -130,6 +130,7 @@ Nowhere. Records live in this plugin's `data.json` in your vault; the report and
 - One pass type per vault.
 - Reminders reach your phone through the calendar you import the `.ics` into; re-export after recording new passes.
 - In-app reminders only appear while Obsidian is open.
+- With a synced vault, records from several devices are joined: the later change to a record wins, and a deleted record stays deleted. Update the plugin on every device; one still on 1.7.2 or earlier drops the deletion marks when it saves. Changes made offline can still be lost if the sync service replaces `data.json` while Obsidian is closed.
 
 </details>
 

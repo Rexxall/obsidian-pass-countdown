@@ -23,6 +23,7 @@ Constraints for anyone changing this repository, coding agents included. Setup, 
 
 - Offline and inside the vault. No network requests, no clipboard, no other programs, nothing read or written outside the vault. Open an issue before any change that would alter that.
 - Records live in the plugin's `data.json`. The only notes written are the report and the `.ics` file, and only when the user exports. `writeVaultFile` in `src/main.ts` replaces a file only when it is the plugin's own export; otherwise it saves beside it as *name (2)*. Any new write follows the same rule.
+- Write `data.json` only through `save()` in `src/main.ts`. It reads the file again and joins it with the data in use (`src/merge.ts`), so another synced device's records and deletions survive. Replace a changed record instead of editing the object.
 - Never add a field meant for a full prepaid code. Users store a short label at most.
 - The sample pass is kept apart from real activations. A change must not file a real activation under the sample or count the sample in totals.
 - A new kind of read or write also goes into the *Where your data goes and what the plugin touches* section of every README.

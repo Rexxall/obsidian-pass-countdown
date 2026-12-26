@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.8.0
+
+- Imported notes with a date and no time now start at midnight in your local time instead of UTC.
+- Calendar alert minutes can be separated with Chinese or Japanese commas.
+- The number of passes that still fit before the deadline now accounts for overlapping passes and ones already recorded for later.
+- Changing when a pass started lets its "about to end" reminder show again.
+- Before your pass is set up, imported activations stay out of the sample, and the calendar export waits for your own pass.
+- Notes without an end time are imported only after your pass is set up, so they get the right length.
+- An export no longer replaces a note that has an empty property block and mentions the export marker in its text.
+- Records from synced devices are now joined instead of overwriting each other: the later change to a record wins, and a deleted record stays deleted. Update the plugin on every device.
+
 ## 1.7.2
 
 - **Your own activations are kept apart from the sample.** An activation imported from a note named `sample-…` is no longer treated as the sample and removed, and an old sample you edited no longer counts as a real activation.

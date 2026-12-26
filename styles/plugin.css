@@ -172,3 +172,34 @@ input.pc-inline-deadline { display: block; margin-top: 6px; max-width: 100%; bor
 .pass-countdown .pc-setup-actions .pc-load-sample { margin-top: 0; }
 /* Room under the last history row for the status bar, which floats over the panel's lower edge. */
 .pass-countdown.ap-view { padding-bottom: calc(var(--ap-s5) + 28px); }
+
+/* ---------- Obsidian's own toggle, in the kit's look ----------
+   Toggles appear only in this plugin's settings. The knob's place is set here in full: Obsidian has moved
+   it with transform, then with translate, and other plugins that share the .ap class add offsets of their
+   own, which push the knob off the track. */
+.pc-settings .checkbox-container { --pc-knob-width: 20px; --pc-knob-left: 0px; --pc-knob-x: 2px; }
+.pc-settings .checkbox-container.is-enabled { --pc-knob-x: 18px; }
+/* Pressed: the knob stretches to a 26px capsule inside the track and keeps its 2px margin; it grows away
+   from the end it rests on. Released, it turns round first, then slides. */
+.pc-settings .checkbox-container:not(.is-disabled):active { --pc-knob-width: 26px; }
+.pc-settings .checkbox-container.is-enabled:not(.is-disabled):active { --pc-knob-left: -6px; }
+.pc-settings.ap.ap .checkbox-container.checkbox-container { width: 40px; height: 24px; border-radius: var(--ap-r-pill); background: var(--ap-fill-strong); box-shadow: none; }
+.pc-settings.ap.ap .checkbox-container.checkbox-container.is-enabled { background: var(--ap-accent); }
+/* Repeated classes outrank the list-group and pressed rules of Obsidian and of those plugins. */
+:root .pc-settings.pc-settings.ap.ap.ap .checkbox-container.checkbox-container.checkbox-container::after {
+  inset: 0 auto 0 var(--pc-knob-left);
+  width: var(--pc-knob-width);
+  height: 20px;
+  margin: auto 0;
+  border-radius: var(--ap-r-pill);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
+  opacity: 1;
+  scale: none;
+  transform: none;
+  translate: var(--pc-knob-x);
+  transition: width var(--ap-press) ease-out, left var(--ap-press) ease-out, translate var(--ap-base) var(--ap-ease-spring) var(--ap-press);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-settings .checkbox-container.checkbox-container:not(.is-disabled):active { --pc-knob-width: 20px; --pc-knob-left: 0px; }
+  :root .pc-settings.pc-settings.ap.ap.ap .checkbox-container.checkbox-container.checkbox-container::after { transition: none; }
+}

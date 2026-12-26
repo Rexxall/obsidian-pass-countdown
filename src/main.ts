@@ -887,7 +887,7 @@ function applyLook(el: HTMLElement, settings: PassSettings): void {
 class PassCountdownSettingTab extends PluginSettingTab {
 	constructor(app: App, private plugin: PassCountdownPlugin) {
 		super(app, plugin);
-		this.containerEl.addClass('ap', 'ap-settings');
+		this.containerEl.addClass('pc-settings', 'ap', 'ap-settings');
 		plugin.register(() => this.hide());
 	}
 

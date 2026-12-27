@@ -63,7 +63,7 @@ Something not working? [Copy a fix-it prompt](docs/troubleshooting.md) for your 
 - **Activation records.** Some prepaid bundles give a number of uses, each lasting a fixed time, with a last date to activate them, and do not tell you how many you have used. Record each activation and the panel calculates the remaining uses.
 - **Overlap warning:** shows when a new pass would run alongside the current one, and the pace you need to use them all before the deadline.
 - **Reminds you** inside Obsidian and through calendar alerts (.ics) before a pass ends.
-- **Panel:** uses left, time left on the current pass, days to the deadline, and **pace:** the latest moment to start the next pass if you want to use every one back to back. Once that has passed, it tells you how many can still fit.
+- **Panel:** uses left, time left on the current pass, days to the deadline, and **pace:** the latest moment to start the next pass if you want to use every one back to back. When some will go unused, a warning comes first: how many are left over at your current pace, and what would still use them up or how many can still fit.
 - **Status bar:** `47/52 · 3 d 4 h left`.
 - **Calendar reminders.** Export an `.ics` file with one event per pass and alerts before it ends (12 h, 1 h and at the end by default) for Apple Calendar, Google Calendar or Outlook.
 - **Reminders inside Obsidian,** once when the running pass is about to end and once when the latest start that still fits every pass is near.
@@ -120,7 +120,7 @@ Nowhere. Records live in this plugin's `data.json` in your vault; the report and
 
 - Times are stored in UTC and shown in your local time, so travelling or a different system time zone does not shift a pass.
 - **Deadline** means, by default, the last moment a pass can be *activated*. A pass started just before the deadline still runs its full length. If your passes must also *end* by the deadline, switch *The deadline is* in settings: every date then moves one pass length earlier.
-- *Latest next start* = deadline − (uses left − 1) × days per pass, or earlier when a pass recorded for later takes some of that time. *Pace* turns orange when not every remaining pass can still be started in time.
+- *Latest next start* = deadline − (uses left − 1) × days per pass, or earlier when a pass recorded for later takes some of that time. The warning on top shows when passes would go unused at your pace so far (from the first start, once three are recorded) or cannot all be started in time.
 
 </details>
 

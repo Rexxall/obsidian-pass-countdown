@@ -7,6 +7,31 @@
 /* The panel itself scrolls, so the sticky bar must cover its top padding too */
 .pass-countdown.ap-view > .ap-head.ap-bar-glass { top: calc(-1 * var(--ap-s4)); }
 
+/* Nothing in the panel is set under 12px, and the quiet text keeps 4.5:1 on the page and on tinted cards,
+   also in themes whose muted and faint colours are paler than that. */
+.pass-countdown.ap, .pass-countdown-modal.ap {
+  --ap-subhead: 400 12px/16px var(--ap-font);
+  --ap-caption: 500 12px/16px var(--ap-font);
+  --ap-label-2: color-mix(in srgb, var(--text-muted) 78%, var(--text-normal));
+  --ap-label-3: color-mix(in srgb, var(--text-muted) 88%, var(--text-normal));
+}
+.pass-countdown .ap-pill { font-size: 12px; line-height: 16px; }
+.pass-countdown .ap-pill.is-good { color: color-mix(in srgb, var(--ap-good) 28%, var(--ap-label)); }
+.pass-countdown .ap-pill.is-danger { color: color-mix(in srgb, var(--ap-bad) 50%, var(--ap-label)); }
+.pass-countdown.ap-look-journal :is(.ap-section-title, .ap-fig) { font-size: 12px; letter-spacing: 0.2em; }
+
+/* Some passes will go unused: the first thing in the panel and the strongest colour in it. */
+.pass-countdown .pc-alert { --pc-alert: var(--ap-warn); display: flex; gap: var(--ap-s2); padding: var(--ap-s3) var(--ap-s4); border-radius: var(--ap-r-card); background: color-mix(in srgb, var(--pc-alert) 24%, var(--ap-page)); color: var(--ap-label); font: var(--ap-body); font-variant-numeric: tabular-nums; }
+.pass-countdown .pc-alert.is-over { --pc-alert: var(--ap-bad); }
+.pass-countdown .pc-alert-icon { flex: none; display: flex; align-items: center; height: 22px; color: color-mix(in srgb, var(--pc-alert) 80%, var(--ap-label)); }
+.pass-countdown .pc-alert-icon svg { width: 18px; height: 18px; }
+.pass-countdown .pc-alert-text { display: grid; gap: 2px; min-width: 0; text-wrap-style: balance; }
+.pass-countdown .pc-alert-title { font: 600 16px/22px var(--ap-font); margin-bottom: 2px; }
+/* While it shows, the meter, the ring and the ticket's own warning step back to neutral. */
+.pass-countdown .has-alert .ap-meter-fill { background: var(--ap-label-3); }
+.pass-countdown .has-alert .pc-ring-fg { stroke: var(--ap-label-3); }
+.pass-countdown .has-alert .pc-value-warn { color: var(--ap-label); text-wrap-style: balance; }
+
 /* Count left: the one number this plugin exists for */
 .pass-countdown .pc-left { display: grid; gap: var(--ap-s1); }
 .pass-countdown .pc-count { display: flex; align-items: baseline; gap: 6px; }
@@ -30,7 +55,7 @@
 .pass-countdown .pc-history { margin-block: var(--ap-s2) 0; }
 .pass-countdown .pc-row { gap: var(--ap-s2); padding-right: var(--ap-s2); }
 .pass-countdown .pc-row-index { min-width: 28px; font: var(--ap-subhead); color: var(--ap-label-3); }
-.pass-countdown .pc-row.is-active .pc-row-index { color: var(--ap-good); }
+.pass-countdown .pc-row.is-active .pc-row-index { color: color-mix(in srgb, var(--ap-good) 40%, var(--ap-label)); }
 .pass-countdown .pc-row-note { overflow-wrap: anywhere; }
 .pass-countdown .pc-row-pill { margin-inline-end: var(--ap-s2); }
 .pass-countdown .pc-row-edit,
@@ -49,7 +74,7 @@
 .pass-countdown.pc-embed .pc-big-value { font-size: 44px; line-height: 48px; }
 .pass-countdown.pc-embed .pc-embed-lines { margin-top: var(--ap-s1); padding-top: var(--ap-s2); box-shadow: inset 0 0.5px 0 var(--ap-sep); font: var(--ap-callout); display: grid; gap: 3px; }
 .pass-countdown.pc-embed .pc-embed-lines:empty { display: none; }
-.pass-countdown.pc-embed .pc-embed-warn { color: var(--ap-warn); }
+.pass-countdown.pc-embed .pc-embed-warn { color: color-mix(in srgb, var(--ap-warn) 50%, var(--ap-label)); }
 
 .pass-countdown-status { font-variant-numeric: tabular-nums; }
 

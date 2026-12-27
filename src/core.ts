@@ -210,6 +210,23 @@ export function overlappingRecords(records: PassRecord[], start: Date, end: Date
 	});
 }
 
+/**
+ * How many of the remaining passes go unused if new ones keep starting as often as so far; null without a deadline
+ * ahead or with too few passes recorded to know a pace. Never better than one straight after another.
+ */
+export function unusedAtPace(records: PassRecord[], stats: PassStats, now: Date): number | null {
+	const { deadline, remaining, fitBeforeDeadline } = stats;
+	if (!deadline || deadline <= now || remaining === 0 || fitBeforeDeadline === null || records.length < 3) return null;
+	const starts = records.map(record => parseDate(record.activatedAt)?.getTime()).filter(time => time !== undefined);
+	const ends = records.map(record => parseDate(record.expiresAt)?.getTime()).filter(time => time !== undefined);
+	// A running pass has used its time up to its end; the time since the last one ended counts as not used.
+	const from = Math.max(now.getTime(), ...ends);
+	const interval = (from - Math.min(...starts)) / records.length;
+	if (!(interval > 0)) return null;
+	const more = from > deadline.getTime() ? 0 : Math.floor((deadline.getTime() - from) / interval) + 1;
+	return remaining - Math.min(more, fitBeforeDeadline);
+}
+
 export function computeStats(data: PassData, now: Date): PassStats {
 	const { settings } = data;
 	const total = Math.max(0, Math.floor(settings.totalUses));

@@ -9,6 +9,7 @@ import {
 	buildIcs,
 	buildMarkdownReport,
 	computeStats,
+	unusedAtPace,
 	computeValue,
 	isOwnExport,
 	lacksEnd,
@@ -546,6 +547,10 @@ class PassCountdownView extends ItemView {
 			return;
 		}
 
+		// Some will go unused: that comes before everything else, and nothing else competes with it in colour.
+		const short = this.shortfall(stack, stats);
+		stack.toggleClass('has-alert', short);
+
 		// How many are left: the one number this tool exists for.
 		leftCard(stack.createDiv({ cls: 'ap-card pc-left' }), stats);
 
@@ -571,7 +576,7 @@ class PassCountdownView extends ItemView {
 			currentMain.createDiv({ cls: 'ap-cap', text: tr('Record one right after you activate it.', '激活后马上记一笔。') });
 		}
 
-		this.paceCallout(stack, stats);
+		if (!short) this.paceCallout(stack, stats);
 
 		// Price and break-even, only once a price is entered: a punched ticket, one hole per use.
 		const value = computeValue(settings, stats, this.plugin.shownRecords());
@@ -650,6 +655,38 @@ class PassCountdownView extends ItemView {
 		fg.setAttr('stroke-dashoffset', (circumference * (1 - Math.min(Math.max(ratio, 0), 1))).toFixed(2));
 	}
 
+	/** The warning on top when not every pass will be used: how many go unused, then what is left and for how long. */
+	private shortfall(parent: HTMLElement, stats: PassStats): boolean {
+		const { remaining, daysToDeadline: days, fitBeforeDeadline: fit } = stats;
+		if (remaining === 0 || days === null || fit === null) return false;
+		const atPace = unusedAtPace(this.plugin.shownRecords(), stats, new Date());
+		const unused = atPace ?? remaining - fit;
+		if (days > 0 && unused <= 0) return false;
+		const over = days <= 0;
+		const alert = parent.createDiv({ cls: `pc-alert${over ? ' is-over' : ''}` });
+		setIcon(alert.createSpan({ cls: 'pc-alert-icon', attr: { 'aria-hidden': 'true' } }), 'triangle-alert');
+		const text = alert.createDiv({ cls: 'pc-alert-text' });
+		const title = text.createDiv({ cls: 'pc-alert-title' });
+		if (over) {
+			title.setText(tr('The deadline has passed', '已过截止时间'));
+			text.createDiv({ text: tr(`${remaining} can no longer be started.`, `剩下的 ${remaining} 次已无法激活。`) });
+			return true;
+		}
+		title.setText(atPace !== null
+			? tr(`At this pace, ${unused} will go unused`, `照现在的速度，会剩 ${unused} 次用不完`)
+			: tr(`At least ${unused} will go unused`, `至少会剩 ${unused} 次用不完`));
+		const whole = Math.floor(days);
+		const time = whole >= 1 ? tr(`${whole} ${whole === 1 ? 'day' : 'days'}`, `${whole} 天`) : formatDuration(days * MS_DAY);
+		text.createDiv({ text: tr(`${remaining} left, ${time} to go.`, `还剩 ${remaining} 次、${time}。`) });
+		// What can still be done about it.
+		const free = days - Math.max(0, (stats.activeEndsAt?.getTime() ?? 0) - Date.now()) / MS_DAY;
+		const every = Math.max(Math.floor(free / remaining * 10) / 10, this.plugin.data.settings.passDays);
+		text.createDiv({ text: fit < remaining
+			? tr(`Back to back, only ${fit} still fit.`, `一张接一张，也只够 ${fit} 次。`)
+			: tr(`Start one every ${every} ${every === 1 ? 'day' : 'days'} to use them all.`, `每 ${every} 天激活一次就能用完。`) });
+		return true;
+	}
+
 	/** One sentence that answers "when do I have to start the next one?". */
 	private paceCallout(parent: HTMLElement, stats: PassStats) {
 		const tone = stats.remaining === 0 ? 'good' : stats.cadenceTone;
@@ -671,17 +708,7 @@ class PassCountdownView extends ItemView {
 			});
 			return;
 		}
-		if (stats.daysToDeadline <= 0) {
-			text.createEl('strong', { text: tr('The deadline has passed. ', '已过截止时间。') });
-			text.appendText(tr(`${stats.remaining} can no longer be started.`, `剩下的 ${stats.remaining} 次已无法激活。`));
-			return;
-		}
-		if (stats.fitBeforeDeadline !== null && stats.fitBeforeDeadline < stats.remaining) {
-			text.createEl('strong', { text: tr('Getting tight. ', '时间紧了。') });
-			text.appendText(tr(`Only ${stats.fitBeforeDeadline} of ${stats.remaining} can still start before the deadline.`, `剩下 ${stats.remaining} 次，截止前只来得及激活 ${stats.fitBeforeDeadline} 次。`));
-			return;
-		}
-		text.createEl('strong', { text: tone === 'warn' ? tr('Getting tight. ', '时间紧了。') : tr('On pace. ', '节奏正常。') });
+		text.createEl('strong', { text: tr('On pace. ', '节奏正常。') });
 		if (stats.latestNextActivation) {
 			text.appendText(tr(`To use all ${stats.remaining} before the deadline, start the next one by `, `要在截止前用完剩下的 ${stats.remaining} 次，下一张最晚在 `));
 			text.createEl('strong', { cls: 'pc-date', text: formatDateTime(stats.latestNextActivation) });
@@ -1188,7 +1215,7 @@ function valueCard(card: HTMLElement, settings: PassSettings, stats: PassStats, 
 	if (value.neverBreaksEven) card.createDiv({ cls: 'ap-cap', text: value.shortOfDeadline
 		? tr('Not enough uses fit before the deadline to beat paying each time.', '截止前用不到回本的次数，比每次单买贵。')
 		: tr('Even using all of them costs more than paying each time.', '就算全部用完，也比每次单买贵。') });
-	if (value.expiring > 0) card.createDiv({ cls: 'pc-value-warn', text: tr(`${value.expiring} would expire unused, ${money(value.expiringValue)} of the price.`, `截止前用不完 ${value.expiring} 次，${money(value.expiringValue)} 会作废。`) });
+	if (value.expiring > 0) card.createDiv({ cls: 'pc-value-warn', text: tr(`At least ${value.expiring} would expire unused, ${money(value.expiringValue)} of the price.`, `截止前至少用不完 ${value.expiring} 次，${money(value.expiringValue)} 会作废。`) });
 	else card.createDiv({ cls: 'ap-cap', text: tr(`${money(value.leftValue)} of the price still to use`, `还有 ${money(value.leftValue)} 没用`) });
 }
 

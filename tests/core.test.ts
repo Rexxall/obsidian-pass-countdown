@@ -8,6 +8,7 @@ import {
 	buildIcs,
 	buildMarkdownReport,
 	computeStats,
+	unusedAtPace,
 	createRecord,
 	dueReminders,
 	editRecord,
@@ -285,6 +286,28 @@ test('every date follows the language of the text around it, in the panel and in
 	assert.doesNotMatch(main, /toLocale(Date)?String\(getLanguage\(\)/);
 	assert.doesNotMatch(bases, /toLocaleString\(undefined/);
 	assert.match(readFileSync('src/i18n.ts', 'utf8'), /return isZh\(\) \? getLanguage\(\) : 'en';/);
+});
+
+test('the pace so far tells how many passes go unused', () => {
+	const at = (day: number) => new Date(Date.parse('2026-10-01T00:00:00Z') + day * MS_DAY);
+	const base = { ...DEFAULT_SETTINGS, totalUses: 10, passDays: 1, deadline: at(60).toISOString() };
+	const unused = (days: number[], now: number, settings = base) => {
+		const data = normalizeData({ settings, records: days.map(day => createRecord(settings, at(day), '', '', at(day), `r${day}`)) });
+		return unusedAtPace(data.records, computeStats(data, at(now)), at(now));
+	};
+	// Three in 30 days is one every 10: four more starts fit in the 30 days left, so 3 of 7 stay.
+	assert.equal(unused([0, 10, 20], 30), 3);
+	assert.equal(unused([0, 5, 10], 15), 0);
+	// The time since the last pass counts: the same three, noticed later, leave more over.
+	assert.equal(unused([0, 5, 10], 45), 5);
+	// Back to back so far: never more than fit, and a running pass counts to its end.
+	const week = { ...base, passDays: 7, deadline: at(35).toISOString() };
+	assert.equal(unused([0, 7, 14], 16, week), 4);
+	// Too little to go by, or nothing ahead to go to.
+	assert.equal(unused([0, 10], 30), null);
+	assert.equal(unused([0, 10, 20], 61), null);
+	assert.equal(unused([0, 10, 20], 30, { ...base, deadline: '' }), null);
+	assert.equal(unused([0, 10, 20], 30, { ...base, totalUses: 3 }), null);
 });
 
 test('one day is "1 day"', () => {

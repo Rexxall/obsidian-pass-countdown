@@ -1149,7 +1149,7 @@ function leftCard(card: HTMLElement, stats: PassStats) {
 	const split = card.createDiv({ cls: 'ap-split' });
 	split.createSpan({ text: tr(`${stats.used} used`, `已用 ${stats.used} 次`) });
 	const last = split.createSpan();
-	if (stats.deadline) appendDate(last, formatDate(stats.deadline), tr('Last activation ', '最晚激活 '));
+	if (stats.deadline) appendDate(last, formatDate(stats.deadline), tr('Activate by ', '最晚激活 '));
 	else last.setText(tr('No deadline set', '未设截止时间'));
 }
 

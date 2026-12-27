@@ -382,7 +382,7 @@ export function buildMarkdownReport(data: PassData, now: Date, formatDate: (date
 		`# ${data.settings.passName}`,
 		'',
 		`- Used ${stats.used} of ${stats.total}, ${stats.remaining} left.`,
-		stats.deadline ? `- Last activation by ${formatDate(stats.deadline)}.` : '- No deadline set.',
+		stats.deadline ? `- Activate by ${formatDate(stats.deadline)}.` : '- No deadline set.',
 		...valueReportLines(data.settings, stats, data.records),
 		'',
 		'| # | Started | Ends | Label | Note |',

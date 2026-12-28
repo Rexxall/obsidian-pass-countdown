@@ -143,7 +143,7 @@ npm run build
 npm test   # 到期时间、节奏、重叠、.ics、报告转义、导入、编辑、提醒、迁移
 ```
 
-`styles.css` 由脚本生成：修改 `styles/plugin.css` 后运行 `npm run styles`。CI、发布和提 issue 的方式见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+`styles.css` 由脚本生成：修改 `src/styles/plugin.css` 后运行 `npm run styles`。CI、发布和提 issue 的方式见 [CONTRIBUTING.md](.github/CONTRIBUTING.md)。
 
 **1.8.0：** 几台设备同步来的记录会合并，不再互相覆盖；只写日期的笔记按本地时间读。每台设备都要更新插件。
 

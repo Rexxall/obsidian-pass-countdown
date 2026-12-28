@@ -1,19 +1,21 @@
 # AGENTS.md
 
-Constraints for anyone changing this repository, coding agents included. Setup, commands, CI and the release flow are in [CONTRIBUTING.md](CONTRIBUTING.md). This page lists what the code does not tell you on its own.
+Constraints for anyone changing this repository, coding agents included. Setup, commands, CI and the release flow are in [CONTRIBUTING.md](.github/CONTRIBUTING.md). This page lists what the code does not tell you on its own.
+
+Keep the repository root to what a visitor or a tool needs there: source in `src/`, tests in `tests/`, scripts and tool configuration in `tools/`, documents in `docs/`.
 
 ## A change is done when
 
-- `npm run lint`, `npm test`, `node scripts/docs-sync.mjs --check` and `npm run build` all exit 0 with no warnings. These are the CI steps, on Node 20 and 22.
+- `npm run lint`, `npm test`, `node tools/docs-sync.mjs --check` and `npm run build` all exit 0 with no warnings. These are the CI steps, on Node 20 and 22.
 - `git diff --exit-code -- styles.css manifest.json` is clean after the build. CI fails otherwise.
 - A new test file is added to `testNames` in `tests/run-tests.mjs`. The runner does not discover tests by itself.
 
 ## Generated files
 
-- `styles.css` is built by `styles/build.mjs` (`npm run styles`; `npm run build` runs it first) from `styles/apple-kit.css`, `styles/ap-helpers.css`, `styles/plugin.css` and `styles/ap-signature.css`. Put this plugin's rules in `styles/plugin.css` and commit the rebuilt `styles.css` with it.
-- `styles/ap-signature.css` is the same file in several plugins. Do not edit it here.
+- `styles.css` is built by `src/styles/build.mjs` (`npm run styles`; `npm run build` runs it first) from `src/styles/apple-kit.css`, `src/styles/ap-helpers.css`, `src/styles/plugin.css` and `src/styles/ap-signature.css`. Put this plugin's rules in `src/styles/plugin.css` and commit the rebuilt `styles.css` with it.
+- `src/styles/ap-signature.css` is the same file in several plugins. Do not edit it here.
 - `main.js` is build output and ignored by Git.
-- README text between `<!-- DOCS-SYNC:START key -->` and `<!-- DOCS-SYNC:END -->` comes from `manifest.json`. Run `node scripts/docs-sync.mjs` instead of editing it.
+- README text between `<!-- DOCS-SYNC:START key -->` and `<!-- DOCS-SYNC:END -->` comes from `manifest.json`. Run `node tools/docs-sync.mjs` instead of editing it.
 
 ## Mobile
 
@@ -36,7 +38,7 @@ Constraints for anyone changing this repository, coding agents included. Setup, 
 
 ## Interface
 
-- Colours, radii and spacing come from Obsidian's CSS variables. The one exception is the plugin's own ink colour, `--pc-ink`, set for light and dark in `styles/plugin.css`; it marks titles, the break-even hole and the timeline, never buttons or selected states, which follow the theme's accent.
+- Colours, radii and spacing come from Obsidian's CSS variables. The one exception is the plugin's own ink colour, `--pc-ink`, set for light and dark in `src/styles/plugin.css`; it marks titles, the break-even hole and the timeline, never buttons or selected states, which follow the theme's accent.
 - Keep animations off under `prefers-reduced-motion: reduce`.
 - Nothing opens a modal or a new tab on startup or after an update. A one-time notice after importing old data, and one when `data.json` cannot be read, are the only startup messages.
 

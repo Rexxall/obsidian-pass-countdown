@@ -143,7 +143,7 @@ npm run build
 npm test   # end times, pace, overlap, .ics, report escaping, import, editing, reminders, migration
 ```
 
-`styles.css` is generated: edit `styles/plugin.css` and run `npm run styles`. For CI, releases and reporting issues, see [CONTRIBUTING.md](CONTRIBUTING.md).
+`styles.css` is generated: edit `src/styles/plugin.css` and run `npm run styles`. For CI, releases and reporting issues, see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 **1.8.0:** records from synced devices are joined instead of overwriting each other, and notes with a date but no time are read in your local time. Update the plugin on every device.
 

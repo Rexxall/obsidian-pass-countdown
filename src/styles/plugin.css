@@ -108,7 +108,7 @@
 @media (prefers-reduced-motion: reduce) { .pass-countdown .pc-bases-card { transition: none; } .pass-countdown .pc-bases-card:active { transform: none; } }
 
 /* Serif numbers (setting, on by default): the one signature detail on the panel. The face comes from
-   styles/ap-signature.css; only the sizes are this plugin's own, a step up because Didot sets smaller. */
+   src/styles/ap-signature.css; only the sizes are this plugin's own, a step up because Didot sets smaller. */
 .pass-countdown.ap-signed .pc-big-value { font-size: 60px; line-height: 60px; }
 .pass-countdown.pc-embed.ap-signed .pc-big-value { font-size: 48px; line-height: 48px; }
 .pass-countdown.ap-signed .pc-bases-value:not(.is-word) { font-size: 38px; line-height: 40px; }

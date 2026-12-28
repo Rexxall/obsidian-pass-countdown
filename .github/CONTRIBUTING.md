@@ -2,14 +2,14 @@
 
 ```bash
 npm ci
-npm run build   # styles.css from styles/, type-check, then src/ -> main.js
+npm run build   # styles.css from src/styles/, type-check, then src/ -> main.js
 npm run lint    # Obsidian's lint rules, the directory's typed scorecard checks, stylelint
 npm test        # bundles tests/core.test.ts with esbuild and runs it
 ```
 
-The tests cover the logic in `src/core.ts`: end times, pace, overlap, `.ics`, report escaping, import, editing, reminders and migration. `styles.css` is generated: edit `styles/plugin.css`, run `npm run styles` and commit both. Versions are in [CHANGELOG.md](CHANGELOG.md).
+The tests cover the logic in `src/core.ts`: end times, pace, overlap, `.ics`, report escaping, import, editing, reminders and migration. `styles.css` is generated: edit `src/styles/plugin.css`, run `npm run styles` and commit both. Versions are in [CHANGELOG.md](../CHANGELOG.md).
 
-[AGENTS.md](AGENTS.md) lists the constraints a change must keep (mobile, data, startup, interface).
+[AGENTS.md](../AGENTS.md) lists the constraints a change must keep (mobile, data, startup, interface).
 
 The README promises that the plugin works offline and keeps everything in the vault (*Where your data goes*). Open an issue first for any change that would alter that.
 

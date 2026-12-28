@@ -143,7 +143,7 @@ npm run build
 npm test   # 終了時刻、ペース、重複、.ics、レポートのエスケープ、取り込み、編集、通知、移行
 ```
 
-`styles.css` は生成ファイルです。`styles/plugin.css` を編集し、`npm run styles` を実行します。CI、リリース、不具合報告については [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
+`styles.css` は生成ファイルです。`src/styles/plugin.css` を編集し、`npm run styles` を実行します。CI、リリース、不具合報告については [CONTRIBUTING.md](.github/CONTRIBUTING.md) を参照してください。
 
 **1.8.0：** 同期した端末の記録は上書きされず、統合されます。日付だけのノートは現地時間で読みます。プラグインはすべての端末で更新してください。
 

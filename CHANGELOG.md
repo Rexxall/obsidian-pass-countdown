@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.1
+
+- When passes will go unused at your pace, that warning now comes first in the panel.
+- A data file that cannot be read is never overwritten: it is copied first, and your data comes back when the file is whole again.
+- Joining synced data keeps notes edited on another device, leaves samples out of the count, and reminds again for an activation that was deleted and imported again. Update the plugin on every device.
+- *Latest next start* makes room for a pass recorded for later.
+- An export leaves a note alone that took its place while it was being saved, and event ids with special characters no longer break the calendar file.
+- The panel, note cards and report now say *Activate by* instead of *Last activation*, as the form does.
+
 ## 1.8.0
 
 - Imported notes with a date and no time now start at midnight in your local time instead of UTC.

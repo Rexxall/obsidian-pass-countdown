@@ -145,6 +145,8 @@ npm test   # end times, pace, overlap, .ics, report escaping, import, editing, r
 
 `styles.css` is generated: edit `src/styles/plugin.css` and run `npm run styles`. For CI, releases and reporting issues, see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
+**1.8.1:** the warning about unused passes comes first, and a data file that cannot be read is never overwritten. Update the plugin on every device.
+
 **1.8.0:** records from synced devices are joined instead of overwriting each other, and notes with a date but no time are read in your local time. Update the plugin on every device.
 
 **1.7.2:** activations imported from notes named `sample-…` are kept, and importing the same old note again adds nothing.
